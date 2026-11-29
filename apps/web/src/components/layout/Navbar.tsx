@@ -12,7 +12,6 @@ const navItems = [
   { href: '/weeks', label: 'Semanas' },
   { href: '/recurring-goals', label: 'Recorrentes' },
   { href: '/categories', label: 'Categorias' },
-  { href: '/history', label: 'Histórico' },
 ];
 
 export function Navbar() {

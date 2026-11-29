@@ -135,4 +135,14 @@ describe('weeksService', () => {
     expect(result).toEqual(mockWeek);
     expect(apiClient.delete).toHaveBeenCalledWith('/weeks/w-1');
   });
+
+  it('deve listar semanas com métricas', async () => {
+    const mock = [{ id: 'w-1', status: 'CLOSED', metrics: { totalGoals: 2, completedGoals: 1, completionRate: 50, progressRate: 60 } }];
+    vi.mocked(apiClient.get).mockResolvedValue(mock);
+
+    const result = await weeksService.overview();
+
+    expect(result).toEqual(mock);
+    expect(apiClient.get).toHaveBeenCalledWith('/weeks/overview');
+  });
 });

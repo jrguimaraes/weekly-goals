@@ -35,6 +35,10 @@ export interface CategoryMetricsResult extends MetricsResult {
   categoryName: string;
 }
 
+export interface WeekWithMetrics extends Week {
+  metrics: MetricsResult;
+}
+
 export interface WeekSummary {
   week: Week;
   totalGoals: number;

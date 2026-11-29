@@ -6,12 +6,17 @@ import type {
   WeekSummary,
   CloseWeekResponse,
   ApplyRecurringGoalsResponse,
+  WeekWithMetrics,
 } from '../types/week';
 
 export const weeksService = {
   async list(status?: WeekStatus): Promise<Week[]> {
     const params = status ? { status } : undefined;
     return apiClient.get<Week[]>('/weeks', { params });
+  },
+
+  async overview(): Promise<WeekWithMetrics[]> {
+    return apiClient.get<WeekWithMetrics[]>('/weeks/overview');
   },
 
   async getById(id: string): Promise<Week> {
