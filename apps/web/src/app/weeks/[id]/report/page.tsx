@@ -124,7 +124,7 @@ export default function WeekReportPage() {
           title="Relatório indisponível"
           message={
             error ||
-            'O relatório semanal consolidado somente é gerado quando a semana for formalmente encerrada (status CLOSED).'
+            'O relatório semanal consolidado é gerado quando a semana é encerrada.'
           }
         />
 

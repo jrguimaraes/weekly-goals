@@ -354,7 +354,7 @@ export default function WeekGoalsPage() {
       {week.status === 'ACTIVE' && (
         <Alert
           variant="success"
-          message="Semana ativa em execução operacional. Acompanhe e cumpra suas metas programadas."
+          message="Semana em andamento. Registre o progresso das metas ao longo dos dias."
         />
       )}
 

@@ -66,7 +66,7 @@ function CreateWeekFormContent({
           className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-xs focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
         />
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-          Recomenda-se iniciar na segunda-feira para manter consistência operacional.
+          Recomendamos começar na segunda-feira.
         </p>
       </div>
 

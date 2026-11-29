@@ -113,7 +113,7 @@ export default function RecurringGoalsPage() {
             Metas Recorrentes
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Metas que são adicionadas automaticamente a cada nova semana em planejamento (DRAFT).
+            Metas adicionadas automaticamente a cada nova semana. Pause as que não quiser repetir.
           </p>
         </div>
         <button

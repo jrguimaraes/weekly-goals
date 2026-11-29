@@ -102,7 +102,7 @@ describe('GoalModals', () => {
         />
       );
 
-      expect(html).toContain('A recorrência só pode ser alterada em semanas em planejamento (DRAFT).');
+      expect(html).toContain('A recorrência só pode ser alterada em semanas em planejamento.');
     });
   });
 

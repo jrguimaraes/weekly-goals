@@ -333,7 +333,7 @@ function GoalFormContent({
           >
             Repetir semanalmente
             <span className="block text-[11px] font-normal text-slate-500 dark:text-slate-400">
-              A recorrência só pode ser alterada em semanas em planejamento (DRAFT).
+              A recorrência só pode ser alterada em semanas em planejamento.
             </span>
           </label>
         </div>

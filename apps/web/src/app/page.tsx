@@ -122,7 +122,7 @@ export default function HomePage() {
       <div className="flex flex-col items-center justify-center py-28">
         <LoadingSpinner size="lg" />
         <p className="mt-4 text-sm text-slate-500 font-medium">
-          Carregando visão operacional da semana...
+          Carregando semana...
         </p>
       </div>
     );
@@ -310,7 +310,6 @@ export default function HomePage() {
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Indicadores da Semana</h2>
-          <span className="text-xs text-slate-500 dark:text-slate-400">Calculado pelo backend</span>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
