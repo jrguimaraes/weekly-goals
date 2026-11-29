@@ -9,9 +9,9 @@ import type { HealthCheckResponse } from '../../types/api';
 
 const navItems = [
   { href: '/', label: 'Início' },
+  { href: '/weeks', label: 'Semanas' },
+  { href: '/recurring-goals', label: 'Recorrentes' },
   { href: '/categories', label: 'Categorias' },
-  { href: '/weeks', label: 'Planejamento Semanal' },
-  { href: '/recurring-goals', label: 'Metas Recorrentes' },
   { href: '/history', label: 'Histórico' },
 ];
 
@@ -76,7 +76,7 @@ export function Navbar() {
 
           <nav className="hidden md:flex items-center gap-1">
             {navItems.map((item) => {
-              const isActive = pathname === item.href;
+              const isActive = isNavItemActive(pathname, item.href);
               return (
                 <Link
                   key={item.href}
@@ -95,42 +95,32 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-3">
-          <div
-            className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs dark:border-slate-700 dark:bg-slate-800"
-            title={
-              apiStatus === 'online'
-                ? 'Backend conectado e operacional'
-                : apiStatus === 'offline'
-                ? 'Backend indisponível'
-                : 'Verificando conexão...'
-            }
-          >
-            <span
-              className={`h-2 w-2 rounded-full ${
-                apiStatus === 'online'
-                  ? 'bg-emerald-500 animate-pulse'
-                  : apiStatus === 'offline'
-                  ? 'bg-rose-500'
-                  : 'bg-amber-400'
-              }`}
-            />
-            <span className="font-medium text-slate-600 dark:text-slate-300">
-              API {apiStatus === 'online' ? 'Online' : apiStatus === 'offline' ? 'Offline' : '...'}
-            </span>
-          </div>
+          {apiStatus === 'offline' && (
+            <div
+              role="status"
+              className="flex items-center gap-2 rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-xs dark:border-rose-900/60 dark:bg-rose-950/40"
+              title="Não foi possível conectar ao servidor. Verifique se a API está em execução."
+            >
+              <span className="h-2 w-2 rounded-full bg-rose-500" />
+              <span className="font-medium text-rose-700 dark:text-rose-300">Sem conexão</span>
+            </div>
+          )}
 
           <ThemeToggle />
         </div>
       </div>
 
-      <div className="flex md:hidden overflow-x-auto border-t border-slate-100 px-4 py-2 gap-1 dark:border-slate-800">
+      <nav
+        className="grid md:hidden border-t border-slate-100 px-2 py-1.5 gap-1 dark:border-slate-800"
+        style={{ gridTemplateColumns: `repeat(${navItems.length}, minmax(0, 1fr))` }}
+      >
         {navItems.map((item) => {
-          const isActive = pathname === item.href;
+          const isActive = isNavItemActive(pathname, item.href);
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`whitespace-nowrap px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+              className={`truncate text-center px-1 py-1.5 rounded-md text-xs font-medium transition-colors ${
                 isActive
                   ? 'bg-indigo-50 text-indigo-700 font-semibold dark:bg-indigo-950/70 dark:text-indigo-300'
                   : 'text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800'
@@ -140,7 +130,13 @@ export function Navbar() {
             </Link>
           );
         })}
-      </div>
+      </nav>
     </header>
   );
+}
+
+function isNavItemActive(pathname: string | null, href: string): boolean {
+  if (!pathname) return false;
+  if (href === '/') return pathname === '/';
+  return pathname === href || pathname.startsWith(`${href}/`);
 }
