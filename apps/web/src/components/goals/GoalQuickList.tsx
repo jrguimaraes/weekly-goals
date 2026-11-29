@@ -1,0 +1,141 @@
+'use client';
+
+import React from 'react';
+import { GoalProgressControl } from './GoalProgressControl';
+import { GoalPriorityBadge } from './GoalPriorityBadge';
+import { sortGoalsByPriority } from '../../lib/goal-utils';
+import type { Goal } from '../../types/goal';
+
+interface GoalQuickListProps {
+  goals: Goal[];
+  isWeekClosed: boolean;
+  onProgressChange: (goalId: string, newValue: number) => Promise<void>;
+  onEditNotes?: (goal: Goal) => void;
+}
+
+interface CategoryGroup {
+  id: string;
+  name: string;
+  goals: Goal[];
+}
+
+function groupByCategory(goals: Goal[]): CategoryGroup[] {
+  const groups = new Map<string, CategoryGroup>();
+  for (const goal of sortGoalsByPriority(goals)) {
+    const id = goal.categoryId;
+    const group = groups.get(id) ?? { id, name: goal.category?.name ?? 'Sem categoria', goals: [] };
+    group.goals.push(goal);
+    groups.set(id, group);
+  }
+  return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+}
+
+/**
+ * Lista compacta de metas agrupadas por categoria, pensada para o registro rápido de progresso diário.
+ */
+export function GoalQuickList({ goals, isWeekClosed, onProgressChange, onEditNotes }: GoalQuickListProps) {
+  return (
+    <div className="space-y-4">
+      {groupByCategory(goals).map((group) => (
+        <section
+          key={group.id}
+          aria-label={group.name}
+          className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900"
+        >
+          <h3 className="border-b border-slate-100 bg-slate-50/70 px-4 py-2 text-xs font-bold uppercase tracking-wide text-slate-600 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-300">
+            {group.name}
+          </h3>
+          <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+            {group.goals.map((goal) => (
+              <GoalQuickRow
+                key={goal.id}
+                goal={goal}
+                isWeekClosed={isWeekClosed}
+                onProgressChange={onProgressChange}
+                onEditNotes={onEditNotes}
+              />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function GoalQuickRow({
+  goal,
+  isWeekClosed,
+  onProgressChange,
+  onEditNotes,
+}: {
+  goal: Goal;
+  isWeekClosed: boolean;
+  onProgressChange: (goalId: string, newValue: number) => Promise<void>;
+  onEditNotes?: (goal: Goal) => void;
+}) {
+  const percentage = goal.targetValue > 0 ? Math.round((goal.currentValue / goal.targetValue) * 100) : 0;
+  const width = Math.min(100, Math.max(0, percentage));
+  const isCompleted = goal.status === 'COMPLETED';
+  const hasNotes = Boolean(goal.notes && goal.notes.trim());
+
+  return (
+    <li className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <span
+            className={`truncate text-sm font-semibold ${
+              isCompleted ? 'text-slate-500 dark:text-slate-400' : 'text-slate-900 dark:text-slate-100'
+            }`}
+            title={goal.description ?? undefined}
+          >
+            {goal.title}
+          </span>
+          {goal.priority === 'HIGH' && <GoalPriorityBadge priority={goal.priority} size="sm" />}
+        </div>
+        <div className="mt-1.5 flex items-center gap-2">
+          <div className="h-1.5 w-full max-w-48 rounded-full bg-slate-100 dark:bg-slate-800">
+            <div
+              className={`h-full rounded-full transition-all duration-300 ${
+                isCompleted ? 'bg-emerald-500' : 'bg-indigo-500'
+              }`}
+              style={{ width: `${width}%` }}
+            />
+          </div>
+          <span className="shrink-0 text-xs font-medium text-slate-500 dark:text-slate-400">
+            {goal.type === 'QUANTITY' ? `${goal.currentValue} de ${goal.targetValue}` : isCompleted ? 'Realizada' : 'A fazer'}
+          </span>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <GoalProgressControl goal={goal} isWeekClosed={isWeekClosed} onProgressChange={onProgressChange} />
+        {onEditNotes && (
+          <button
+            type="button"
+            onClick={() => onEditNotes(goal)}
+            title={hasNotes ? 'Ver contexto' : 'Adicionar contexto'}
+            aria-label={hasNotes ? 'Ver contexto' : 'Adicionar contexto'}
+            className={`ml-auto inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors sm:ml-0 ${
+              hasNotes
+                ? 'bg-amber-50 text-amber-600 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300'
+                : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200'
+            }`}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.8}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-4 w-4"
+              aria-hidden="true"
+            >
+              <path d="M7 8h10M7 12h6m-9 8 3.5-3H18a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v14z" />
+            </svg>
+          </button>
+        )}
+      </div>
+    </li>
+  );
+}

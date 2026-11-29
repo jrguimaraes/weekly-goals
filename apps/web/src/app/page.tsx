@@ -1,23 +1,27 @@
 'use client';
 
 import React, { useEffect, useState, useCallback } from 'react';
-import { formatPercent } from '../lib/format';
 import Link from 'next/link';
 import { weeksService } from '../services/weeks.service';
 import { goalsService } from '../services/goals.service';
 import { WeekStatusBadge } from '../components/weeks/WeekStatusBadge';
-import { MetricsCard } from '../components/dashboard/MetricsCard';
+import { WeekHud } from '../components/dashboard/WeekHud';
 import { CategoryMetricsGrid } from '../components/dashboard/CategoryMetricsGrid';
 import { GoalCard } from '../components/goals/GoalCard';
+import { GoalQuickList } from '../components/goals/GoalQuickList';
 import { GoalNotesModal } from '../components/goals/GoalNotesModal';
 import { CloseWeekModal } from '../components/weeks/CloseWeekModal';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { Alert } from '../components/ui/Alert';
 import { getApiErrorMessage } from '../lib/api-client';
-import { formatDateRange } from '../lib/date-utils';
+import { formatDateRange, isPeriodOver } from '../lib/date-utils';
+import { getWeekTimeline } from '../lib/week-progress';
 import { sortGoalsByPriority } from '../lib/goal-utils';
 import type { Week, WeekSummary } from '../types/week';
 import type { Goal } from '../types/goal';
+
+type GoalsView = 'list' | 'cards';
+const GOALS_VIEW_STORAGE_KEY = 'home-goals-view';
 
 export default function HomePage() {
   const [currentWeek, setCurrentWeek] = useState<Week | null>(null);
@@ -30,6 +34,28 @@ export default function HomePage() {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [isCloseModalOpen, setIsCloseModalOpen] = useState(false);
   const [notesGoal, setNotesGoal] = useState<Goal | null>(null);
+  const [goalsView, setGoalsView] = useState<GoalsView>('list');
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(GOALS_VIEW_STORAGE_KEY);
+      if (saved === 'list' || saved === 'cards') {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- preferência lida após a hidratação
+        setGoalsView(saved);
+      }
+    } catch {
+      // Ignora indisponibilidade do localStorage (ex.: navegação privada)
+    }
+  }, []);
+
+  function changeGoalsView(view: GoalsView) {
+    setGoalsView(view);
+    try {
+      localStorage.setItem(GOALS_VIEW_STORAGE_KEY, view);
+    } catch {
+      // Ignora indisponibilidade do localStorage
+    }
+  }
 
   const loadDashboard = useCallback(async () => {
     setIsLoading(true);
@@ -131,7 +157,10 @@ export default function HomePage() {
 
   // Caso não haja semana ativa
   if (!currentWeek || !summary) {
-    const draftWeek = allWeeks.find((w) => w.status === 'DRAFT');
+    const draftWeek =
+      allWeeks
+        .filter((w) => w.status === 'DRAFT' && !isPeriodOver(w.endDate))
+        .sort((a, b) => a.startDate.localeCompare(b.startDate))[0] ?? null;
     const closedWeeks = allWeeks.filter((w) => w.status === 'CLOSED');
 
     return (
@@ -187,10 +216,10 @@ export default function HomePage() {
                   Ver Metas Planejadas
                 </Link>
                 <Link
-                  href="/weeks"
+                  href={`/weeks/${draftWeek.id}`}
                   className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 transition-colors"
                 >
-                  Ir para Planejamento &amp; Ativar
+                  Abrir e ativar semana
                 </Link>
               </div>
             </div>
@@ -244,61 +273,50 @@ export default function HomePage() {
 
   const inProgressGoalsCount = goals.filter((g) => g.status === 'IN_PROGRESS').length;
   const pendingGoalsCount = goals.filter((g) => g.status === 'PENDING').length;
+  const timeline = getWeekTimeline(currentWeek.startDate, currentWeek.endDate);
+  const canSuggestClosing = timeline.isOver || timeline.daysRemaining === 0;
 
   return (
     <div className="space-y-8">
       {/* Cabeçalho da Semana Ativa */}
-      <div className="rounded-2xl border border-emerald-200 bg-linear-to-r from-emerald-50/70 via-white to-indigo-50/40 p-6 shadow-xs dark:border-emerald-800/60 dark:from-emerald-950/30 dark:via-slate-900 dark:to-indigo-950/20">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100/70 px-2.5 py-0.5 rounded-full border border-emerald-300/60 dark:text-emerald-300 dark:bg-emerald-950/80 dark:border-emerald-800/80">
-                Ciclo Atual
-              </span>
-              <WeekStatusBadge status={currentWeek.status} size="sm" />
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100">
-              {formatDateRange(currentWeek.startDate, currentWeek.endDate)}
-            </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Métricas e acompanhamento ágil de metas da semana em andamento.
-            </p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Semana atual</span>
+            <WeekStatusBadge status={currentWeek.status} size="sm" />
           </div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100">
+            {formatDateRange(currentWeek.startDate, currentWeek.endDate)}
+          </h1>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-2 pt-2 sm:pt-0">
-            <button
-              type="button"
-              onClick={loadDashboard}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 transition-colors"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400"
-                viewBox="0 0 20 20"
-                fill="currentColor"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z"
-                  clipRule="evenodd"
-                />
-              </svg>
-              Atualizar
-            </button>
-            <Link
-              href={`/weeks/${currentWeek.id}`}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 transition-colors"
-            >
-              Gerenciar Metas
-            </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={loadDashboard}
+            title="Atualizar dados"
+            aria-label="Atualizar dados"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-500 shadow-xs hover:bg-slate-50 hover:text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-100 transition-colors"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+              <path d="M20 11a8 8 0 0 0-14.9-4M4 5v4h4M4 13a8 8 0 0 0 14.9 4M20 19v-4h-4" />
+            </svg>
+          </button>
+          <Link
+            href={`/weeks/${currentWeek.id}`}
+            className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 transition-colors"
+          >
+            Gerenciar metas
+          </Link>
+          {canSuggestClosing && (
             <button
               type="button"
               onClick={() => setIsCloseModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-rose-600 shadow-xs hover:bg-rose-50 dark:border-rose-900/60 dark:bg-slate-800 dark:text-rose-400 dark:hover:bg-rose-950/40 transition-colors"
+              className="inline-flex items-center rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-indigo-700 transition-colors"
             >
-              Encerrar Semana
+              Encerrar semana e gerar relatório
             </button>
-          </div>
+          )}
         </div>
       </div>
 
@@ -307,102 +325,74 @@ export default function HomePage() {
       )}
       {error && <Alert variant="error" message={error} />}
 
-      {/* Grid de Métricas Principais (Summary) */}
+      <WeekHud
+        progressRate={summary.progressRate}
+        completedGoals={summary.completedGoals}
+        totalGoals={summary.totalGoals}
+        inProgressGoals={inProgressGoalsCount}
+        pendingGoals={pendingGoalsCount}
+        timeline={timeline}
+      />
+
+      {/* Metas da semana */}
       <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Indicadores da Semana</h2>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <MetricsCard
-            title="Taxa de Conclusão"
-            value={formatPercent(summary.completionRate)}
-            description={`${summary.completedGoals} de ${summary.totalGoals} metas totalmente concluídas`}
-            percentage={summary.completionRate}
-            variant="emerald"
-          />
-
-          <MetricsCard
-            title="Taxa de Progresso"
-            value={formatPercent(summary.progressRate)}
-            description="Avanço ponderado considerando progresso acumulado"
-            percentage={summary.progressRate}
-            variant="indigo"
-          />
-
-          <MetricsCard
-            title="Em Andamento"
-            value={inProgressGoalsCount}
-            description="Metas com progresso parcial registrado"
-            percentage={
-              summary.totalGoals > 0
-                ? Math.round((inProgressGoalsCount / summary.totalGoals) * 100)
-                : 0
-            }
-            variant="amber"
-          />
-
-          <MetricsCard
-            title="Pendentes"
-            value={pendingGoalsCount}
-            description="Metas sem progresso registrado no ciclo"
-            percentage={
-              summary.totalGoals > 0
-                ? Math.round((pendingGoalsCount / summary.totalGoals) * 100)
-                : 0
-            }
-            variant="slate"
-          />
-        </div>
-      </section>
-
-      {/* Métricas por Categoria */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Progresso por Categoria</h2>
-          <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-            {summary.categories.length}{' '}
-            {summary.categories.length === 1 ? 'categoria ativa' : 'categorias ativas'}
-          </span>
-        </div>
-
-        <CategoryMetricsGrid categories={summary.categories} />
-      </section>
-
-      {/* Metas da Semana com Controle Ágil */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Metas em Acompanhamento</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Atualize o progresso diretamente no painel para recalcular os indicadores.
-            </p>
-          </div>
-          <Link
-            href={`/weeks/${currentWeek.id}`}
-            className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300 transition-colors"
-          >
-            + Adicionar / Editar Metas
-          </Link>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Metas da semana</h2>
+          {goals.length > 0 && (
+            <div
+              role="radiogroup"
+              aria-label="Modo de exibição das metas"
+              className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900"
+            >
+              {(
+                [
+                  ['list', 'Lista'],
+                  ['cards', 'Cartões'],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={goalsView === value}
+                  onClick={() => changeGoalsView(value)}
+                  className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
+                    goalsView === value
+                      ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {goals.length === 0 ? (
           <div className="rounded-xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
             <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-              Nenhuma meta cadastrada para esta semana ativa.
+              Nenhuma meta cadastrada para esta semana.
             </p>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Adicione metas para começar a pontuar suas taxas de conclusão e progresso.
+              Adicione metas ou aplique suas metas recorrentes para começar.
             </p>
             <Link
               href={`/weeks/${currentWeek.id}`}
               className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-indigo-700 transition-colors"
             >
-              Cadastrar Metas Agora
+              Cadastrar metas
             </Link>
           </div>
+        ) : goalsView === 'list' ? (
+          <GoalQuickList
+            goals={goals}
+            isWeekClosed={currentWeek.status === 'CLOSED'}
+            onProgressChange={handleProgressChange}
+            onEditNotes={(g) => setNotesGoal(g)}
+          />
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {sortGoalsByPriority(goals).map((goal) => (
               <GoalCard
                 key={goal.id}
@@ -414,6 +404,12 @@ export default function HomePage() {
             ))}
           </div>
         )}
+      </section>
+
+      {/* Progresso por categoria */}
+      <section className="space-y-3">
+        <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Progresso por categoria</h2>
+        <CategoryMetricsGrid categories={summary.categories} />
       </section>
 
       {/* Modal de Anotações / Contexto */}
