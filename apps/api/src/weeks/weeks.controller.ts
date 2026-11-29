@@ -18,6 +18,7 @@ import {
   ApplyRecurringGoalsResponse,
   CloseWeekResponse,
   WeeksService,
+  WeekWithMetrics,
 } from './weeks.service.js';
 
 @ApiTags('Weeks')
@@ -90,6 +91,15 @@ export class WeeksController {
   @ApiResponse({ status: 200, description: 'Lista de semanas retornada com sucesso' })
   async findAll(@Query() query: ListWeeksQueryDto): Promise<Week[]> {
     return this.weeksService.findAll(query);
+  }
+
+  @Get('overview')
+  @ApiOperation({
+    summary: 'Lista semanas (mais recentes primeiro) com métricas consolidadas de cada uma',
+  })
+  @ApiResponse({ status: 200, description: 'Semanas com métricas retornadas com sucesso' })
+  async overview(): Promise<WeekWithMetrics[]> {
+    return this.weeksService.findAllWithMetrics();
   }
 
   @Get(':id/summary')

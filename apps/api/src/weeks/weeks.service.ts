@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { GoalStatus, Prisma, Week, WeekStatus } from '@prisma/client';
 import { MetricsService } from '../metrics/metrics.service.js';
-import { WeekSummaryResponse } from '../metrics/metrics.types.js';
+import { MetricsResult, WeekSummaryResponse } from '../metrics/metrics.types.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ReportsService } from '../reports/reports.service.js';
 import {
@@ -67,6 +67,10 @@ export interface CloseWeekResponse extends Week {
 
 export interface ApplyRecurringGoalsResponse {
   createdCount: number;
+}
+
+export interface WeekWithMetrics extends Week {
+  metrics: MetricsResult;
 }
 
 @Injectable()
@@ -149,6 +153,31 @@ export class WeeksService {
     return this.prisma.week.findMany({
       where: query?.status ? { status: query.status } : undefined,
       orderBy: { startDate: 'desc' },
+    });
+  }
+
+  /**
+   * Lista as semanas (mais recentes primeiro) com as métricas consolidadas de cada uma.
+   * Semanas fechadas usam o snapshot imutável do relatório; as demais são calculadas na hora.
+   */
+  async findAllWithMetrics(): Promise<WeekWithMetrics[]> {
+    const weeks = await this.prisma.week.findMany({
+      orderBy: { startDate: 'desc' },
+      include: {
+        goals: {
+          select: { type: true, targetValue: true, currentValue: true, status: true },
+        },
+        report: { select: { snapshot: true } },
+      },
+    });
+
+    return weeks.map(({ goals, report, ...week }) => {
+      const snapshot = report?.snapshot as unknown as ReportSnapshot | undefined;
+      const metrics: MetricsResult =
+        week.status === WeekStatus.CLOSED && snapshot?.metrics
+          ? snapshot.metrics
+          : this.metricsService.calculateMetrics(goals);
+      return { ...week, metrics };
     });
   }
 

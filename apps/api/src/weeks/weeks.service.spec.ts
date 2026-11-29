@@ -1134,4 +1134,41 @@ describe('WeeksService', () => {
       expect((prismaService as any).week.delete).not.toHaveBeenCalled();
     });
   });
+
+  describe('findAllWithMetrics', () => {
+    it('deve usar o snapshot para semanas fechadas e calcular as demais', async () => {
+      const base = { closedAt: null, createdAt: new Date(), updatedAt: new Date() };
+      const snapshotMetrics = { totalGoals: 4, completedGoals: 1, completionRate: 25, progressRate: 40 };
+      vi.spyOn(prismaService.week, 'findMany').mockResolvedValue([
+        {
+          ...base,
+          id: 'w-active',
+          startDate: new Date('2026-11-23'),
+          endDate: new Date('2026-11-29'),
+          status: WeekStatus.ACTIVE,
+          goals: [
+            { type: GoalType.BINARY, targetValue: 1, currentValue: 1, status: GoalStatus.COMPLETED },
+            { type: GoalType.QUANTITY, targetValue: 4, currentValue: 1, status: GoalStatus.IN_PROGRESS },
+          ],
+          report: null,
+        },
+        {
+          ...base,
+          id: 'w-closed',
+          startDate: new Date('2026-11-16'),
+          endDate: new Date('2026-11-22'),
+          status: WeekStatus.CLOSED,
+          goals: [],
+          report: { snapshot: { metrics: snapshotMetrics } },
+        },
+      ] as any);
+
+      const result = await service.findAllWithMetrics();
+
+      expect(result[0]).not.toHaveProperty('goals');
+      expect(result[0]).not.toHaveProperty('report');
+      expect(result[0].metrics).toEqual({ totalGoals: 2, completedGoals: 1, completionRate: 50, progressRate: 62.5 });
+      expect(result[1].metrics).toEqual(snapshotMetrics);
+    });
+  });
 });

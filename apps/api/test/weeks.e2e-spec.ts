@@ -344,6 +344,56 @@ describe('Weeks (e2e)', () => {
     });
   });
 
+  describe('GET /api/weeks/overview', () => {
+    afterEach(async () => {
+      await prisma.week.deleteMany();
+      await prisma.recurringGoal.deleteMany();
+      await prisma.category.deleteMany();
+    });
+
+    it('deve listar semanas com metricas, usando o relatorio congelado nas fechadas', async () => {
+      const category = await request(app.getHttpServer())
+        .post('/api/categories')
+        .send({ name: 'Overview e2e' })
+        .expect(201);
+
+      const week = await request(app.getHttpServer())
+        .post('/api/weeks')
+        .send({ startDate: '2026-12-01' })
+        .expect(201);
+      await request(app.getHttpServer())
+        .post(`/api/weeks/${week.body.id}/activate`)
+        .expect(200);
+      const goal = await request(app.getHttpServer())
+        .post(`/api/weeks/${week.body.id}/goals`)
+        .send({ categoryId: category.body.id, title: 'Ler', type: 'QUANTITY', targetValue: 4 })
+        .expect(201);
+      await request(app.getHttpServer())
+        .patch(`/api/goals/${goal.body.id}/progress`)
+        .send({ currentValue: 2 })
+        .expect(200);
+      await request(app.getHttpServer())
+        .post(`/api/weeks/${week.body.id}/close`)
+        .expect(200);
+
+      const response = await request(app.getHttpServer())
+        .get('/api/weeks/overview')
+        .expect(200);
+
+      // Próxima semana (DRAFT, criada no fechamento) vem primeiro
+      expect(response.body).toHaveLength(2);
+      expect(response.body[0].status).toBe('DRAFT');
+      expect(response.body[0].metrics.totalGoals).toBe(0);
+      expect(response.body[1].id).toBe(week.body.id);
+      expect(response.body[1].metrics).toEqual({
+        totalGoals: 1,
+        completedGoals: 0,
+        completionRate: 0,
+        progressRate: 50,
+      });
+    });
+  });
+
   describe('Validacao de titulo em branco', () => {
     afterEach(async () => {
       await prisma.week.deleteMany();
