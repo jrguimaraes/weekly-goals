@@ -257,6 +257,46 @@ describe('Weeks (e2e)', () => {
     });
   });
 
+  describe('Validacao de titulo em branco', () => {
+    afterEach(async () => {
+      await prisma.week.deleteMany();
+      await prisma.recurringGoal.deleteMany();
+      await prisma.category.deleteMany();
+    });
+
+    it('deve rejeitar titulo composto apenas por espacos em metas e metas recorrentes', async () => {
+      const category = await request(app.getHttpServer())
+        .post('/api/categories')
+        .send({ name: 'Validação e2e' })
+        .expect(201);
+
+      const week = await request(app.getHttpServer())
+        .post('/api/weeks')
+        .send({ startDate: '2026-12-01' })
+        .expect(201);
+
+      await request(app.getHttpServer())
+        .post(`/api/weeks/${week.body.id}/goals`)
+        .send({ categoryId: category.body.id, title: '   ', type: 'BINARY' })
+        .expect(400);
+
+      await request(app.getHttpServer())
+        .post('/api/recurring-goals')
+        .send({ categoryId: category.body.id, title: '   ', type: 'BINARY' })
+        .expect(400);
+
+      const recurring = await request(app.getHttpServer())
+        .post('/api/recurring-goals')
+        .send({ categoryId: category.body.id, title: 'Meditar', type: 'BINARY' })
+        .expect(201);
+
+      await request(app.getHttpServer())
+        .patch(`/api/recurring-goals/${recurring.body.id}`)
+        .send({ title: '   ' })
+        .expect(400);
+    });
+  });
+
   describe('POST /api/weeks/:id/close', () => {
     afterEach(async () => {
       await prisma.week.deleteMany();

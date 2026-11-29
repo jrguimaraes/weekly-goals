@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { GoalPriority, GoalType } from '@prisma/client';
+import { Transform } from 'class-transformer';
 import {
   IsBoolean,
   IsEnum,
@@ -27,6 +28,7 @@ export class CreateRecurringGoalDto {
     maxLength: 100,
     example: 'Estudar inglês no Anki',
   })
+  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))
   @IsNotEmpty({ message: 'title é obrigatório' })
   @IsString({ message: 'title deve ser uma string' })
   @MaxLength(100, { message: 'title não pode ter mais de 100 caracteres' })
