@@ -33,6 +33,28 @@ describe('apiClient', () => {
     );
   });
 
+  it('deve mesclar headers customizados sem descartar os headers padrão', async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: new Headers({ 'content-type': 'application/json' }),
+      json: async () => ({}),
+    } as Response);
+
+    await apiClient.post('/test', { a: 1 }, { headers: { 'X-Custom': 'valor' } });
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'X-Custom': 'valor',
+        },
+      })
+    );
+  });
+
   it('deve incluir query params na URL formatada', async () => {
     global.fetch = vi.fn().mockResolvedValue({
       ok: true,

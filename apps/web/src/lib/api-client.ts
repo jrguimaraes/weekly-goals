@@ -88,7 +88,7 @@ async function handleResponse<T>(response: Response): Promise<T> {
 
 export const apiClient = {
   async get<T>(path: string, options?: RequestOptions): Promise<T> {
-    const { params, ...fetchOptions } = options || {};
+    const { params, headers, ...fetchOptions } = options || {};
     const url = buildUrl(path, params);
 
     try {
@@ -96,7 +96,7 @@ export const apiClient = {
         method: 'GET',
         headers: {
           Accept: 'application/json',
-          ...(fetchOptions.headers || {}),
+          ...headers,
         },
         ...fetchOptions,
       });
@@ -115,7 +115,7 @@ export const apiClient = {
   },
 
   async post<T>(path: string, body?: unknown, options?: RequestOptions): Promise<T> {
-    const { params, ...fetchOptions } = options || {};
+    const { params, headers, ...fetchOptions } = options || {};
     const url = buildUrl(path, params);
 
     try {
@@ -124,7 +124,7 @@ export const apiClient = {
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
-          ...(fetchOptions.headers || {}),
+          ...headers,
         },
         body: body !== undefined ? JSON.stringify(body) : undefined,
         ...fetchOptions,
@@ -144,7 +144,7 @@ export const apiClient = {
   },
 
   async patch<T>(path: string, body?: unknown, options?: RequestOptions): Promise<T> {
-    const { params, ...fetchOptions } = options || {};
+    const { params, headers, ...fetchOptions } = options || {};
     const url = buildUrl(path, params);
 
     try {
@@ -153,7 +153,7 @@ export const apiClient = {
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
-          ...(fetchOptions.headers || {}),
+          ...headers,
         },
         body: body !== undefined ? JSON.stringify(body) : undefined,
         ...fetchOptions,
@@ -173,7 +173,7 @@ export const apiClient = {
   },
 
   async delete<T>(path: string, options?: RequestOptions): Promise<T> {
-    const { params, ...fetchOptions } = options || {};
+    const { params, headers, ...fetchOptions } = options || {};
     const url = buildUrl(path, params);
 
     try {
@@ -181,7 +181,7 @@ export const apiClient = {
         method: 'DELETE',
         headers: {
           Accept: 'application/json',
-          ...(fetchOptions.headers || {}),
+          ...headers,
         },
         ...fetchOptions,
       });

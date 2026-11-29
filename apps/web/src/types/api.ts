@@ -15,6 +15,7 @@ export interface HealthCheckResponse {
   database: HealthDatabaseStatus;
 }
 
-export interface RequestOptions extends Omit<RequestInit, 'body'> {
+export interface RequestOptions extends Omit<RequestInit, 'body' | 'headers'> {
+  headers?: Record<string, string>;
   params?: Record<string, string | number | boolean | undefined | null>;
 }
