@@ -257,6 +257,93 @@ describe('Weeks (e2e)', () => {
     });
   });
 
+  describe('Metas recorrentes e exclusao de semanas', () => {
+    afterEach(async () => {
+      await prisma.week.deleteMany();
+      await prisma.recurringGoal.deleteMany();
+      await prisma.category.deleteMany();
+    });
+
+    async function createRecurring(title: string) {
+      const category = await request(app.getHttpServer())
+        .post('/api/categories')
+        .send({ name: `Categoria ${title}` })
+        .expect(201);
+      await request(app.getHttpServer())
+        .post('/api/recurring-goals')
+        .send({ categoryId: category.body.id, title, type: 'BINARY' })
+        .expect(201);
+      return category.body.id as string;
+    }
+
+    it('deve criar semana manualmente ja com as metas recorrentes ativas', async () => {
+      await createRecurring('Meditar');
+
+      const week = await request(app.getHttpServer())
+        .post('/api/weeks')
+        .send({ startDate: '2026-12-01' })
+        .expect(201);
+
+      const goals = await prisma.goal.findMany({ where: { weekId: week.body.id } });
+      expect(goals.map((g) => g.title)).toEqual(['Meditar']);
+    });
+
+    it('deve aplicar recorrentes ausentes em semana ativa sem duplicar e recusar semana fechada', async () => {
+      const week = await request(app.getHttpServer())
+        .post('/api/weeks')
+        .send({ startDate: '2026-12-01' })
+        .expect(201);
+      await request(app.getHttpServer())
+        .post(`/api/weeks/${week.body.id}/activate`)
+        .expect(200);
+
+      await createRecurring('Ler');
+
+      const first = await request(app.getHttpServer())
+        .post(`/api/weeks/${week.body.id}/recurring-goals/apply`)
+        .expect(200);
+      expect(first.body).toEqual({ createdCount: 1 });
+
+      const second = await request(app.getHttpServer())
+        .post(`/api/weeks/${week.body.id}/recurring-goals/apply`)
+        .expect(200);
+      expect(second.body).toEqual({ createdCount: 0 });
+
+      await request(app.getHttpServer())
+        .post(`/api/weeks/${week.body.id}/close`)
+        .expect(200);
+      await request(app.getHttpServer())
+        .post(`/api/weeks/${week.body.id}/recurring-goals/apply`)
+        .expect(409);
+    });
+
+    it('deve excluir semana em DRAFT com suas metas e recusar semana ativa', async () => {
+      await createRecurring('Correr');
+
+      const draft = await request(app.getHttpServer())
+        .post('/api/weeks')
+        .send({ startDate: '2026-12-01' })
+        .expect(201);
+
+      await request(app.getHttpServer())
+        .delete(`/api/weeks/${draft.body.id}`)
+        .expect(200);
+      expect(await prisma.week.findUnique({ where: { id: draft.body.id } })).toBeNull();
+      expect(await prisma.goal.count({ where: { weekId: draft.body.id } })).toBe(0);
+
+      const active = await request(app.getHttpServer())
+        .post('/api/weeks')
+        .send({ startDate: '2026-12-08' })
+        .expect(201);
+      await request(app.getHttpServer())
+        .post(`/api/weeks/${active.body.id}/activate`)
+        .expect(200);
+      await request(app.getHttpServer())
+        .delete(`/api/weeks/${active.body.id}`)
+        .expect(409);
+    });
+  });
+
   describe('Validacao de titulo em branco', () => {
     afterEach(async () => {
       await prisma.week.deleteMany();

@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { GoalStatus, Week, WeekStatus } from '@prisma/client';
+import { GoalStatus, Prisma, Week, WeekStatus } from '@prisma/client';
 import { MetricsService } from '../metrics/metrics.service.js';
 import { WeekSummaryResponse } from '../metrics/metrics.types.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -65,6 +65,9 @@ export interface CloseWeekResponse extends Week {
   nextWeek: Week;
 }
 
+export interface ApplyRecurringGoalsResponse {
+  createdCount: number;
+}
 
 @Injectable()
 export class WeeksService {
@@ -91,13 +94,55 @@ export class WeeksService {
       );
     }
 
-    return this.prisma.week.create({
-      data: {
-        startDate,
-        endDate,
-        status: WeekStatus.DRAFT,
-      },
+    return this.prisma.$transaction(async (tx) => {
+      const week = await tx.week.create({
+        data: {
+          startDate,
+          endDate,
+          status: WeekStatus.DRAFT,
+        },
+      });
+
+      await this.applyRecurringGoals(tx, week.id);
+
+      return week;
     });
+  }
+
+  /**
+   * Adiciona as metas recorrentes ativas que ainda não existem numa semana aberta (DRAFT ou ACTIVE).
+   * Útil para semanas criadas antes da recorrência existir ou para recorrentes cadastradas depois.
+   */
+  async applyRecurring(id: string): Promise<ApplyRecurringGoalsResponse> {
+    const week = await this.findById(id);
+
+    if (week.status === WeekStatus.CLOSED) {
+      throw new ConflictException(
+        'Não é possível adicionar metas recorrentes a uma semana fechada.',
+      );
+    }
+
+    const createdCount = await this.prisma.$transaction((tx) =>
+      this.applyRecurringGoals(tx, id),
+    );
+
+    return { createdCount };
+  }
+
+  /**
+   * Remove uma semana em planejamento (DRAFT) junto com suas metas.
+   * Semanas ativas ou fechadas não podem ser removidas.
+   */
+  async remove(id: string): Promise<Week> {
+    const week = await this.findById(id);
+
+    if (week.status !== WeekStatus.DRAFT) {
+      throw new ConflictException(
+        'Apenas semanas em planejamento podem ser excluídas.',
+      );
+    }
+
+    return this.prisma.week.delete({ where: { id } });
   }
 
   async findAll(query?: ListWeeksQueryDto): Promise<Week[]> {
@@ -251,58 +296,8 @@ export class WeeksService {
       }
 
       // Semanas ACTIVE ou CLOSED já em andamento/congeladas não recebem metas recorrentes
-      if (nextWeek.status !== WeekStatus.DRAFT) {
-        return {
-          ...updatedWeek,
-          nextWeek,
-        };
-      }
-
-      const activeRecurringGoals = await tx.recurringGoal.findMany({
-        where: {
-          active: true,
-          category: { isActive: true },
-        },
-        orderBy: { createdAt: 'asc' },
-      });
-
-      if (activeRecurringGoals.length > 0) {
-        const existingGoalsInNextWeek = await tx.goal.findMany({
-          where: { weekId: nextWeek.id },
-          select: { title: true, categoryId: true },
-        });
-
-        const isEquivalent = (rec: { title: string; categoryId: string }) => {
-          return existingGoalsInNextWeek.some(
-            (curr) =>
-              curr.categoryId === rec.categoryId &&
-              curr.title.trim().toLowerCase() === rec.title.trim().toLowerCase(),
-          );
-        };
-
-        for (const recurring of activeRecurringGoals) {
-          if (!isEquivalent(recurring)) {
-            await tx.goal.create({
-              data: {
-                weekId: nextWeek.id,
-                categoryId: recurring.categoryId,
-                title: recurring.title,
-                description: recurring.description,
-                notes: null,
-                type: recurring.type,
-                priority: recurring.priority,
-                targetValue: recurring.targetValue,
-                currentValue: 0,
-                status: GoalStatus.PENDING,
-                completedAt: null,
-              },
-            });
-            existingGoalsInNextWeek.push({
-              title: recurring.title,
-              categoryId: recurring.categoryId,
-            });
-          }
-        }
+      if (nextWeek.status === WeekStatus.DRAFT) {
+        await this.applyRecurringGoals(tx, nextWeek.id);
       }
 
       return {
@@ -310,6 +305,66 @@ export class WeeksService {
         nextWeek,
       };
     });
+  }
+
+  /**
+   * Cria na semana informada as metas recorrentes ativas (de categorias ativas)
+   * que ainda não possuem meta equivalente (mesma categoria e título, sem diferenciar maiúsculas).
+   * Retorna a quantidade de metas criadas.
+   */
+  private async applyRecurringGoals(
+    tx: Prisma.TransactionClient,
+    weekId: string,
+  ): Promise<number> {
+    const activeRecurringGoals = await tx.recurringGoal.findMany({
+      where: {
+        active: true,
+        category: { isActive: true },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    if (activeRecurringGoals.length === 0) {
+      return 0;
+    }
+
+    const existingGoals = await tx.goal.findMany({
+      where: { weekId },
+      select: { title: true, categoryId: true },
+    });
+
+    const normalize = (title: string) => title.trim().toLowerCase();
+    const existingKeys = new Set(
+      existingGoals.map((g) => `${g.categoryId}::${normalize(g.title)}`),
+    );
+
+    let createdCount = 0;
+    for (const recurring of activeRecurringGoals) {
+      const key = `${recurring.categoryId}::${normalize(recurring.title)}`;
+      if (existingKeys.has(key)) {
+        continue;
+      }
+
+      await tx.goal.create({
+        data: {
+          weekId,
+          categoryId: recurring.categoryId,
+          title: recurring.title,
+          description: recurring.description,
+          notes: null,
+          type: recurring.type,
+          priority: recurring.priority,
+          targetValue: recurring.targetValue,
+          currentValue: 0,
+          status: GoalStatus.PENDING,
+          completedAt: null,
+        },
+      });
+      existingKeys.add(key);
+      createdCount++;
+    }
+
+    return createdCount;
   }
 
   async getSummary(id: string): Promise<WeekSummaryResponse> {

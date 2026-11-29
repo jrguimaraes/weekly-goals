@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -13,7 +14,11 @@ import { Week } from '@prisma/client';
 import { WeekSummaryResponse } from '../metrics/metrics.types.js';
 import { CreateWeekDto } from './dto/create-week.dto.js';
 import { ListWeeksQueryDto } from './dto/list-weeks-query.dto.js';
-import { CloseWeekResponse, WeeksService } from './weeks.service.js';
+import {
+  ApplyRecurringGoalsResponse,
+  CloseWeekResponse,
+  WeeksService,
+} from './weeks.service.js';
 
 @ApiTags('Weeks')
 @Controller('weeks')
@@ -21,7 +26,10 @@ export class WeeksController {
   constructor(private readonly weeksService: WeeksService) {}
 
   @Post()
-  @ApiOperation({ summary: 'Cadastra uma nova semana em planejamento (status DRAFT)' })
+  @ApiOperation({
+    summary:
+      'Cadastra uma nova semana em planejamento (status DRAFT) já com as metas recorrentes ativas',
+  })
   @ApiResponse({ status: 201, description: 'Semana criada com sucesso com intervalo de 7 dias calculado' })
   @ApiResponse({ status: 400, description: 'Formato de data inválido ou data inexistente' })
   @ApiResponse({ status: 409, description: 'Período da semana sobrepõe uma semana já cadastrada' })
@@ -54,6 +62,27 @@ export class WeeksController {
   @ApiResponse({ status: 409, description: 'Semana já fechada ou status incompatível' })
   async close(@Param('id') id: string): Promise<CloseWeekResponse> {
     return this.weeksService.close(id);
+  }
+
+  @Post(':id/recurring-goals/apply')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Adiciona à semana aberta (DRAFT ou ACTIVE) as metas recorrentes ativas que ainda não existem nela',
+  })
+  @ApiResponse({ status: 200, description: 'Quantidade de metas recorrentes adicionadas' })
+  @ApiResponse({ status: 404, description: 'Semana não encontrada' })
+  @ApiResponse({ status: 409, description: 'Semana fechada' })
+  async applyRecurring(@Param('id') id: string): Promise<ApplyRecurringGoalsResponse> {
+    return this.weeksService.applyRecurring(id);
+  }
+
+  @Delete(':id')
+  @ApiOperation({ summary: 'Exclui uma semana em planejamento (DRAFT) e suas metas' })
+  @ApiResponse({ status: 200, description: 'Semana excluída com sucesso' })
+  @ApiResponse({ status: 404, description: 'Semana não encontrada' })
+  @ApiResponse({ status: 409, description: 'Semana ativa ou fechada não pode ser excluída' })
+  async remove(@Param('id') id: string): Promise<Week> {
+    return this.weeksService.remove(id);
   }
 
   @Get()

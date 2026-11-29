@@ -27,7 +27,8 @@ describe('Ciclo Completo de Planejamento Semanal (Fluxo Integrado)', () => {
         ReportsService,
         {
           provide: PrismaService,
-          useValue: {
+          useFactory: () => {
+            const prismaMock = {
             category: {
               create: vi.fn(),
               findMany: vi.fn(),
@@ -52,7 +53,14 @@ describe('Ciclo Completo de Planejamento Semanal (Fluxo Integrado)', () => {
               create: vi.fn(),
               findUnique: vi.fn(),
             },
+            recurringGoal: {
+              findMany: vi.fn().mockResolvedValue([]),
+            },
             $transaction: vi.fn(),
+            };
+            // Por padrão executa o callback da transação com o próprio mock como cliente
+            prismaMock.$transaction.mockImplementation(async (cb: any) => cb(prismaMock));
+            return prismaMock;
           },
         },
       ],

@@ -27,21 +27,31 @@ describe('WeeksService', () => {
         },
         {
           provide: PrismaService,
-          useValue: {
-            week: {
-              create: vi.fn(),
-              findFirst: vi.fn(),
-              findMany: vi.fn(),
-              findUnique: vi.fn(),
-              update: vi.fn(),
-            },
-            goal: {
-              findMany: vi.fn(),
-            },
-            category: {
-              findMany: vi.fn(),
-            },
-            $transaction: vi.fn(),
+          useFactory: () => {
+            const prismaMock = {
+              week: {
+                create: vi.fn(),
+                delete: vi.fn(),
+                findFirst: vi.fn(),
+                findMany: vi.fn(),
+                findUnique: vi.fn(),
+                update: vi.fn(),
+              },
+              goal: {
+                findMany: vi.fn().mockResolvedValue([]),
+                create: vi.fn(),
+              },
+              category: {
+                findMany: vi.fn(),
+              },
+              recurringGoal: {
+                findMany: vi.fn().mockResolvedValue([]),
+              },
+              // Por padrão executa o callback da transação com o próprio mock como cliente
+              $transaction: vi.fn(),
+            };
+            prismaMock.$transaction.mockImplementation(async (cb: any) => cb(prismaMock));
+            return prismaMock;
           },
         },
       ],
@@ -1035,6 +1045,93 @@ describe('WeeksService', () => {
       expect(nextEndDate.toISOString().slice(0, 10)).toBe('2027-01-07');
     });
   });
+
+  describe('create com metas recorrentes', () => {
+    it('deve criar as metas recorrentes ativas na nova semana, ignorando equivalentes', async () => {
+      const created = {
+        id: 'week-new',
+        startDate: new Date('2026-11-30'),
+        endDate: new Date('2026-12-06'),
+        status: WeekStatus.DRAFT,
+        closedAt: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+      vi.spyOn(prismaService.week, 'findFirst').mockResolvedValue(null);
+      vi.spyOn(prismaService.week, 'create').mockResolvedValue(created);
+      vi.spyOn((prismaService as any).recurringGoal, 'findMany').mockResolvedValue([
+        { id: 'r1', categoryId: 'c1', title: 'Anki', description: null, type: GoalType.QUANTITY, priority: 'MEDIUM', targetValue: 3 },
+        { id: 'r2', categoryId: 'c1', title: '  ANKI ', description: null, type: GoalType.QUANTITY, priority: 'MEDIUM', targetValue: 3 },
+        { id: 'r3', categoryId: 'c2', title: 'Meditar', description: 'Manhã', type: GoalType.BINARY, priority: 'HIGH', targetValue: 1 },
+      ]);
+
+      const result = await service.create({ startDate: '2026-11-30' });
+
+      expect(result).toEqual(created);
+      const goalCreate = (prismaService as any).goal.create;
+      expect(goalCreate).toHaveBeenCalledTimes(2);
+      expect(goalCreate).toHaveBeenCalledWith({
+        data: expect.objectContaining({ weekId: 'week-new', categoryId: 'c2', title: 'Meditar', currentValue: 0, status: GoalStatus.PENDING }),
+      });
+    });
+  });
+
+  describe('applyRecurring', () => {
+    const baseWeek = {
+      id: 'week-1',
+      startDate: new Date('2026-11-23'),
+      endDate: new Date('2026-11-29'),
+      closedAt: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    it('deve adicionar somente recorrentes ausentes em semana ACTIVE e retornar a quantidade criada', async () => {
+      vi.spyOn(prismaService.week, 'findUnique').mockResolvedValue({ ...baseWeek, status: WeekStatus.ACTIVE });
+      vi.spyOn((prismaService as any).recurringGoal, 'findMany').mockResolvedValue([
+        { id: 'r1', categoryId: 'c1', title: 'Anki', description: null, type: GoalType.QUANTITY, priority: 'MEDIUM', targetValue: 3 },
+        { id: 'r2', categoryId: 'c1', title: 'Report', description: null, type: GoalType.BINARY, priority: 'MEDIUM', targetValue: 1 },
+      ]);
+      vi.spyOn(prismaService.goal, 'findMany').mockResolvedValue([{ categoryId: 'c1', title: 'anki' }] as any);
+
+      const result = await service.applyRecurring('week-1');
+
+      expect(result).toEqual({ createdCount: 1 });
+      expect((prismaService as any).goal.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('deve lançar ConflictException para semana CLOSED', async () => {
+      vi.spyOn(prismaService.week, 'findUnique').mockResolvedValue({ ...baseWeek, status: WeekStatus.CLOSED });
+
+      await expect(service.applyRecurring('week-1')).rejects.toThrow(ConflictException);
+      expect(prismaService.$transaction).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('remove', () => {
+    const baseWeek = {
+      id: 'week-1',
+      startDate: new Date('2026-10-26'),
+      endDate: new Date('2026-11-01'),
+      closedAt: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    it('deve excluir semana em DRAFT', async () => {
+      const draft = { ...baseWeek, status: WeekStatus.DRAFT };
+      vi.spyOn(prismaService.week, 'findUnique').mockResolvedValue(draft);
+      vi.spyOn((prismaService as any).week, 'delete').mockResolvedValue(draft);
+
+      await expect(service.remove('week-1')).resolves.toEqual(draft);
+      expect((prismaService as any).week.delete).toHaveBeenCalledWith({ where: { id: 'week-1' } });
+    });
+
+    it.each([WeekStatus.ACTIVE, WeekStatus.CLOSED])('deve impedir exclusão de semana %s', async (status) => {
+      vi.spyOn(prismaService.week, 'findUnique').mockResolvedValue({ ...baseWeek, status });
+
+      await expect(service.remove('week-1')).rejects.toThrow(ConflictException);
+      expect((prismaService as any).week.delete).not.toHaveBeenCalled();
+    });
+  });
 });
-
-
