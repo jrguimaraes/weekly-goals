@@ -111,35 +111,35 @@ describe('Report Components', () => {
   });
 
   describe('ReportSummaryMetrics', () => {
-    it('deve renderizar linha compacta com Progresso Geral, Conclusão, Concluídas e Não Concluídas', () => {
-      const html = renderToString(<ReportSummaryMetrics report={mockReport} />);
+    it('deve renderizar progresso geral em destaque, situação das metas e contagens de apoio', () => {
+      const html = renderToString(<ReportSummaryMetrics report={mockReport} />).replace(/<!-- -->/g, '');
 
-      expect(html).toContain('Progresso Geral');
-      expect(html).toContain('61,1%');
-      expect(html).toContain('Taxa de Conclusão');
-      expect(html).toContain('33,3%');
-      expect(html).toContain('Metas Concluídas');
+      expect(html).toContain('Progresso geral');
+      expect(html).toContain('61%');
+      expect(html).toContain('Taxa de conclusão');
+      expect(html).toContain('33%');
+      expect(html).toContain('Metas concluídas');
       expect(html).toContain('1 / 3');
-      expect(html).toContain('Metas Não Concluídas');
-      expect(html).toContain('2');
+      expect(html).toContain('Não concluídas');
+      expect(html).toContain('Situação das metas');
+      expect(html).toContain('<strong class="font-semibold text-slate-900 dark:text-slate-100">1</strong>parcial');
+      expect(html).toContain('não realizada');
       expect(html).not.toContain('Avanço ponderado');
     });
   });
 
   describe('ReportCategories', () => {
-    it('deve renderizar cards compactos por categoria com progresso e conclusão', () => {
-      const html = renderToString(<ReportCategories categories={mockReport.categories} />);
+    it('deve renderizar medidores por categoria com progresso e conclusão', () => {
+      const html = renderToString(<ReportCategories categories={mockReport.categories} />).replace(/<!-- -->/g, '');
 
-      expect(html).toContain('Desempenho por Categoria');
+      expect(html).toContain('Desempenho por categoria');
       expect(html).toContain('Saúde');
-      expect(html).toContain('1 / 1 concluídas');
-      expect(html).toContain('Progresso: <strong>100%</strong>');
-      expect(html).toContain('Conclusão: <strong>100%</strong>');
+      expect(html).toContain('1 de 1 concluída · conclusão 100%');
+      expect(html).toContain('Todas as metas concluídas');
 
       expect(html).toContain('Estudos');
-      expect(html).toContain('0 / 2 concluídas');
-      expect(html).toContain('Progresso: <strong>25%</strong>');
-      expect(html).toContain('Conclusão: <strong>0%</strong>');
+      expect(html).toContain('0 de 2 concluídas · conclusão 0%');
+      expect(html).toContain('25%');
     });
   });
 

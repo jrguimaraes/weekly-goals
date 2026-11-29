@@ -141,23 +141,21 @@ export default function WeekReportPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4 print:space-y-4 print:max-w-none">
-      {/* 1. Cabeçalho da semana */}
+    <div className="mx-auto max-w-4xl space-y-8 print:max-w-none print:space-y-5">
       <ReportHeader report={report} />
 
-      {/* 2. Resumo geral */}
       <ReportSummaryMetrics report={report} />
 
-      {/* 3. Desempenho por categoria */}
       <ReportCategories categories={report.categories} />
 
-      {/* 4. Destaques da semana */}
       <ReportHighlights report={report} />
 
-      {/* 5, 6, 7. Metas (Concluídas, Em progresso, Pendentes) com Contexto */}
-      <section className="space-y-2 pt-1">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700 print:text-slate-800 dark:text-slate-300 break-after-avoid page-break-after-avoid">
-          Detalhamento das Metas
+      <section aria-labelledby="report-goals-title" className="space-y-3">
+        <h2
+          id="report-goals-title"
+          className="break-after-avoid page-break-after-avoid text-base font-bold text-slate-900 dark:text-slate-100"
+        >
+          Detalhamento das metas
         </h2>
         <ReportGoalsList goals={report.goals} />
       </section>

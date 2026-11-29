@@ -39,7 +39,7 @@ export function ReportHeader({ report }: ReportHeaderProps) {
   const periodRange = formatDateRange(report.week.startDate, report.week.endDate);
 
   return (
-    <div className="space-y-3 border-b border-slate-200 pb-3 print:border-b print:border-slate-300 print:pb-2.5 dark:border-slate-800">
+    <div className="space-y-5">
       {/* Ações de tela (ocultadas na impressão) */}
       <div className="flex items-center justify-between print:hidden">
         <Link
@@ -82,30 +82,38 @@ export function ReportHeader({ report }: ReportHeaderProps) {
         </button>
       </div>
 
-      {/* Cabeçalho limpo do documento */}
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
-        <div className="space-y-0.5">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400 print:text-indigo-800">
-            Weekly Goals · Retrospectiva Semanal
-          </span>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 print:text-xl dark:text-slate-100">
+      {/* Cabeçalho do documento */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1">
+          <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+            Weekly Goals · Retrospectiva semanal
+          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl print:text-2xl dark:text-slate-50">
             Resumo da Semana
           </h1>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-700 print:text-slate-800 dark:text-slate-300">
-            <span className="font-semibold text-slate-900 dark:text-slate-100">
-              {`Período: ${periodRange}`}
-            </span>
-            <span>·</span>
-            <span>{`Semana encerrada em ${closedDate}`}</span>
-          </div>
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            <span className="font-semibold text-slate-900 dark:text-slate-100">{periodRange}</span>
+            <span className="mx-1.5 text-slate-400" aria-hidden="true">·</span>
+            {`Semana encerrada em ${closedDate}`}
+          </p>
         </div>
 
-        <div className="shrink-0">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 print:border-0 print:bg-transparent print:p-0 print:text-emerald-800">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 print:bg-emerald-700" />
-            Semana Fechada
-          </span>
-        </div>
+        <span className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 sm:self-auto dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="h-3.5 w-3.5"
+            aria-hidden="true"
+          >
+            <rect x="5" y="11" width="14" height="9" rx="2" />
+            <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+          </svg>
+          Semana Fechada
+        </span>
       </div>
     </div>
   );
