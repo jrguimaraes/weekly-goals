@@ -45,9 +45,10 @@ pnpm test
 
 ## 🗺️ Rotas da Aplicação
 
-- `/`: Dashboard da semana ativa com atualização ágil de progresso e indicadores.
-- `/categories`: Gestão completa de categorias (criação, edição, arquivamento).
-- `/weeks`: Planejamento semanal (criação de semanas em `DRAFT`, ativação de ciclo).
-- `/weeks/[id]`: Gestão de metas da semana (adicionar, editar, progredir, encerrar).
+- `/`: Painel da semana ativa: progresso, ritmo esperado para o dia, dias restantes e registro rápido de progresso (modo lista ou cartões).
+- `/weeks`: Semanas planejadas, em andamento e encerradas, com gráfico de evolução do progresso, criação, ativação e exclusão de semanas em planejamento.
+- `/weeks/[id]`: Gestão de metas da semana (adicionar, editar, progredir, aplicar recorrentes, ativar, encerrar).
 - `/weeks/[id]/report`: Visualização do relatório consolidado e imutável (com suporte a impressão `@media print`).
-- `/history`: Histórico cronológico de semanas anteriores e consulta a relatórios arquivados.
+- `/recurring-goals`: Metas recorrentes, adicionadas automaticamente a cada nova semana.
+- `/categories`: Gestão de categorias (criação, edição, reordenação, arquivamento).
+- `/history`: Redireciona para `/weeks`.

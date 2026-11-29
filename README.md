@@ -43,7 +43,7 @@ weekly-goals/
 │   │       └── prisma/        # PrismaService com shutdown hooks
 │   └── web/                   # Frontend Next.js (Dockerfile multi-stage)
 │       └── src/
-│           ├── app/           # App Router (/, /categories, /weeks, /weeks/[id], /history)
+│           ├── app/           # App Router (/, /weeks, /weeks/[id], /recurring-goals, /categories)
 │           ├── components/    # Componentes modulares (dashboard, goals, weeks, reports)
 │           ├── services/      # Camada de comunicação com a API REST
 │           ├── types/         # Definições de tipagem TypeScript compartilhadas
@@ -203,19 +203,22 @@ A documentação interativa completa com esquemas JSON e exemplos pode ser acess
 - `DELETE /api/categories/:id` — Arquiva a categoria via soft delete (`isActive = false`).
 
 ### Semanas (`/api/weeks`)
-- `POST /api/weeks` — Cria semana em status `DRAFT` com cálculo automático de 7 dias (`endDate = startDate + 6 dias`) e validação de sobreposição com semanas existentes (`409 Conflict`).
+- `POST /api/weeks` — Cria semana em status `DRAFT` com cálculo automático de 7 dias (`endDate = startDate + 6 dias`), validação de sobreposição com semanas existentes (`409 Conflict`) e inclusão automática das metas recorrentes ativas.
 - `GET /api/weeks` — Lista semanas cadastradas em ordem decrescente de início (suporta filtro `?status=DRAFT|ACTIVE|CLOSED`).
+- `GET /api/weeks/overview` — Lista semanas (mais recentes primeiro) com métricas consolidadas de cada uma (snapshot do relatório nas fechadas, cálculo em tempo real nas demais).
 - `GET /api/weeks/:id` — Retorna detalhes da semana pelo seu UUID.
 - `GET /api/weeks/:id/summary` — Retorna cálculo consolidado em tempo real (`Completion Rate`, `Progress Rate` e métricas gerais e por categoria).
 - `POST /api/weeks/:id/activate` — Ativa semana em planejamento (`DRAFT → ACTIVE`). Rejeita se já houver outra semana ativa (`409 Conflict`).
 - `POST /api/weeks/:id/close` — Encerra semana ativa atomicamente (`ACTIVE → CLOSED`), congela status das metas e persiste o snapshot imutável do relatório.
+- `POST /api/weeks/:id/recurring-goals/apply` — Adiciona à semana aberta (`DRAFT` ou `ACTIVE`) as metas recorrentes ativas que ainda não existem nela (`409 Conflict` se fechada).
+- `DELETE /api/weeks/:id` — Exclui semana em planejamento (`DRAFT`) e suas metas (`409 Conflict` se ativa ou fechada).
 
 ### Metas (`/api/goals` e `/api/weeks/:weekId/goals`)
 - `POST /api/weeks/:weekId/goals` — Cria meta vinculada à semana e categoria informadas (`BINARY` com alvo fixado em 1 ou `QUANTITY` com alvo numérico > 0).
 - `GET /api/weeks/:weekId/goals` — Lista metas de uma semana específica (suporta filtros `?categoryId=` e `?status=PENDING|IN_PROGRESS|COMPLETED`).
 - `GET /api/goals/:id` — Retorna dados detalhados de uma meta individual pelo seu UUID.
 - `PATCH /api/goals/:id` — Edita atributos permitidos da meta (`title`, `description`, `priority`, `targetValue`, `categoryId`). **O tipo `Goal.type` é estritamente imutável após a criação**. Bloqueado se a semana estiver fechada (`409 Conflict`).
-- `PATCH /api/goals/:id/progress` — Registra progresso numérico com recálculo automático de status (`PENDING`, `IN_PROGRESS`, `COMPLETED`) e `completedAt`. Bloqueado se a semana estiver fechada (`409 Conflict`).
+- `PATCH /api/goals/:id/progress` — Registra progresso numérico com recálculo automático de status (`PENDING`, `IN_PROGRESS`, `COMPLETED`) e `completedAt`. Permitido apenas em semana ativa (`409 Conflict` em semanas em planejamento ou fechadas).
 - `DELETE /api/goals/:id` — Remove meta (bloqueado se a semana estiver fechada com `409 Conflict`).
 
 ### Relatórios (`/api/weeks/:id/report`)
