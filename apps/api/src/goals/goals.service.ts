@@ -456,6 +456,12 @@ export class GoalsService {
       );
     }
 
+    if (goal.week.status === WeekStatus.DRAFT) {
+      throw new ConflictException(
+        'O progresso só pode ser registrado depois que a semana for ativada.',
+      );
+    }
+
     if (goal.type === GoalType.BINARY) {
       if (dto.currentValue !== 0 && dto.currentValue !== 1) {
         throw new BadRequestException(

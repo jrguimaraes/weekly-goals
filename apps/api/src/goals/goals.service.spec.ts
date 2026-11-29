@@ -1266,6 +1266,19 @@ describe('GoalsService', () => {
       expect(result.completedAt).toBeNull();
     });
 
+    it('deve rejeitar registro de progresso em semana DRAFT com ConflictException', async () => {
+      vi.spyOn(prismaService.goal, 'findUnique').mockResolvedValue({
+        ...mockGoalBinary,
+        week: mockWeekDraft,
+      });
+      const updateSpy = vi.spyOn(prismaService.goal, 'update');
+
+      await expect(
+        service.updateProgress('goal-bin', { currentValue: 1 }),
+      ).rejects.toThrow(ConflictException);
+      expect(updateSpy).not.toHaveBeenCalled();
+    });
+
     it('deve rejeitar currentValue diferente de 0 e 1 para meta BINARY com BadRequestException', async () => {
       vi.spyOn(prismaService.goal, 'findUnique').mockResolvedValue(mockGoalBinary);
 
@@ -1394,21 +1407,6 @@ describe('GoalsService', () => {
       await expect(
         service.updateProgress('goal-qty', { currentValue: -2 }),
       ).rejects.toThrow(BadRequestException);
-    });
-
-    it('deve permitir atualizar progresso em semana DRAFT', async () => {
-      const draftGoal = { ...mockGoalQuantity, week: mockWeekDraft };
-      vi.spyOn(prismaService.goal, 'findUnique').mockResolvedValue(draftGoal);
-      vi.spyOn(prismaService.goal, 'update').mockImplementation(async (args) => ({
-        ...draftGoal,
-        ...args.data,
-      } as any));
-
-      const result = await service.updateProgress('goal-qty', {
-        currentValue: 3,
-      });
-
-      expect(result.currentValue).toBe(3);
     });
 
     it('deve rejeitar atualizacao de progresso em semana CLOSED com ConflictException', async () => {
