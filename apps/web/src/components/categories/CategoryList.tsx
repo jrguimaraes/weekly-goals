@@ -9,6 +9,9 @@ interface CategoryListProps {
   onEdit: (category: Category) => void;
   onArchive: (category: Category) => void;
   onReactivate: (category: Category) => void;
+  /** Quando informado, exibe controles para reordenar as categorias. */
+  onMove?: (category: Category, direction: -1 | 1) => void;
+  movingId?: string | null;
 }
 
 export function CategoryList({
@@ -16,6 +19,8 @@ export function CategoryList({
   onEdit,
   onArchive,
   onReactivate,
+  onMove,
+  movingId = null,
 }: CategoryListProps) {
   if (categories.length === 0) {
     return (
@@ -46,9 +51,11 @@ export function CategoryList({
         <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-left text-sm">
           <thead className="bg-slate-50 text-xs font-semibold text-slate-600 uppercase tracking-wider dark:bg-slate-800/80 dark:text-slate-300">
             <tr>
-              <th scope="col" className="px-4 py-3 sm:px-6 w-16 text-center">
-                Pos
-              </th>
+              {onMove && (
+                <th scope="col" className="px-2 py-3 sm:px-4 w-20 text-center">
+                  <span className="sr-only">Ordem</span>
+                </th>
+              )}
               <th scope="col" className="px-4 py-3 sm:px-6">
                 Nome & Descrição
               </th>
@@ -61,16 +68,29 @@ export function CategoryList({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 bg-white dark:divide-slate-800 dark:bg-slate-900">
-            {categories.map((category) => (
+            {categories.map((category, index) => (
               <tr
                 key={category.id}
                 className="hover:bg-slate-50/75 dark:hover:bg-slate-800/50 transition-colors"
               >
-                <td className="px-4 py-4 sm:px-6 text-center">
-                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-xs font-mono font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-400">
-                    {category.position}
-                  </span>
-                </td>
+                {onMove && (
+                  <td className="px-2 py-4 sm:px-4">
+                    <div className="flex items-center justify-center gap-0.5">
+                      <MoveButton
+                        label={`Mover "${category.name}" para cima`}
+                        disabled={index === 0 || movingId !== null}
+                        onClick={() => onMove(category, -1)}
+                        path="m6 15 6-6 6 6"
+                      />
+                      <MoveButton
+                        label={`Mover "${category.name}" para baixo`}
+                        disabled={index === categories.length - 1 || movingId !== null}
+                        onClick={() => onMove(category, 1)}
+                        path="m6 9 6 6 6-6"
+                      />
+                    </div>
+                  </td>
+                )}
                 <td className="px-4 py-4 sm:px-6">
                   <div className="flex flex-col">
                     <span className="font-semibold text-slate-900 dark:text-slate-100">
@@ -132,5 +152,42 @@ export function CategoryList({
         </table>
       </div>
     </div>
+  );
+}
+
+function MoveButton({
+  label,
+  disabled,
+  onClick,
+  path,
+}: {
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+  path: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      title={label}
+      aria-label={label}
+      className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 disabled:pointer-events-none disabled:opacity-30 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="h-4 w-4"
+        aria-hidden="true"
+      >
+        <path d={path} />
+      </svg>
+    </button>
   );
 }

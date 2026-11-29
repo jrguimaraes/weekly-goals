@@ -24,6 +24,7 @@ export default function CategoriesPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [archivingCategory, setArchivingCategory] = useState<Category | null>(null);
+  const [movingId, setMovingId] = useState<string | null>(null);
 
   const loadCategories = useCallback(async (currentFilter: FilterOption) => {
     setIsLoading(true);
@@ -98,6 +99,31 @@ export default function CategoriesPage() {
       loadCategories(filter);
     } catch (err) {
       setError(getApiErrorMessage(err, 'Falha ao reativar categoria.'));
+    }
+  }
+
+  async function handleMove(category: Category, direction: -1 | 1) {
+    const ordered = [...categories];
+    const index = ordered.findIndex((c) => c.id === category.id);
+    const target = index + direction;
+    if (index < 0 || target < 0 || target >= ordered.length) return;
+
+    [ordered[index], ordered[target]] = [ordered[target], ordered[index]];
+    setCategories(ordered);
+    setMovingId(category.id);
+    try {
+      // Normaliza as posições conforme a nova ordem exibida (0, 1, 2...)
+      for (const [position, item] of ordered.entries()) {
+        if (item.position !== position) {
+          await categoriesService.update(item.id, { position });
+        }
+      }
+      setCategories(ordered.map((item, position) => ({ ...item, position })));
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Falha ao reordenar categorias.'));
+      loadCategories(filter);
+    } finally {
+      setMovingId(null);
     }
   }
 
@@ -218,6 +244,8 @@ export default function CategoriesPage() {
           onEdit={handleOpenEdit}
           onArchive={handleOpenArchive}
           onReactivate={handleReactivate}
+          onMove={filter === 'all' ? handleMove : undefined}
+          movingId={movingId}
         />
       )}
 
