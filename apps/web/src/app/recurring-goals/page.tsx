@@ -198,7 +198,7 @@ export default function RecurringGoalsPage() {
                 key={item.id}
                 className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 sm:p-5 gap-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
               >
-                <div className="space-y-1.5 min-w-0 flex-1">
+                <div className={`space-y-1.5 min-w-0 flex-1 ${item.active ? '' : 'opacity-60'}`}>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-base font-semibold text-slate-900 dark:text-slate-100">
                       {item.title}
@@ -209,12 +209,10 @@ export default function RecurringGoalsPage() {
                       </span>
                     )}
                     <span className="inline-flex items-center rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
-                      {item.type === 'QUANTITY' ? `${item.targetValue}x` : 'Binária (1x)'}
+                      {item.type === 'QUANTITY' ? `${item.targetValue}x por semana` : 'Uma vez'}
                     </span>
                     <GoalPriorityBadge priority={item.priority} />
-                    <Badge variant={item.active ? 'success' : 'neutral'}>
-                      {item.active ? 'Ativa' : 'Pausada'}
-                    </Badge>
+                    {!item.active && <Badge variant="neutral">Pausada</Badge>}
                   </div>
                   {item.description && (
                     <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">
@@ -230,8 +228,8 @@ export default function RecurringGoalsPage() {
                     onClick={() => handleToggle(item)}
                     className={`rounded-lg px-3 py-1.5 text-xs font-medium border transition-colors disabled:opacity-50 ${
                       item.active
-                        ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300'
-                        : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300'
+                        ? 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                        :'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300'
                     }`}
                   >
                     {togglingId === item.id ? (
