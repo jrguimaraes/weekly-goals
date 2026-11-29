@@ -110,3 +110,21 @@ export function formatRelativeUpdatedAt(
   return `atualizado há ${diffDays} dias`;
 }
 
+
+/**
+ * Converte uma data para o formato AAAA-MM-DD usando o fuso horário local.
+ */
+export function toLocalIsoDate(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+/**
+ * Indica se o período terminado em `endStr` (AAAA-MM-DD ou ISO) já passou em relação a `today`.
+ */
+export function isPeriodOver(endStr: string, today: Date = new Date()): boolean {
+  if (!endStr) return false;
+  return endStr.slice(0, 10) < toLocalIsoDate(today);
+}

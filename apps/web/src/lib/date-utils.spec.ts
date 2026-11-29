@@ -7,6 +7,8 @@ import {
   formatRelativeUpdatedAt,
   getSuggestedStartDate,
   parseIsoDateOnly,
+  isPeriodOver,
+  toLocalIsoDate,
 } from './date-utils';
 
 describe('date-utils', () => {
@@ -88,6 +90,22 @@ describe('date-utils', () => {
     it('deve retornar string vazia para datas vazias ou inválidas', () => {
       expect(formatRelativeUpdatedAt('', createdDate, baseDate)).toBe('');
       expect(formatRelativeUpdatedAt('data-invalida', createdDate, baseDate)).toBe('');
+    });
+  });
+
+  describe('isPeriodOver', () => {
+    const today = new Date(2026, 10, 28, 15, 0, 0); // 28/11/2026 local
+
+    it('deve considerar encerrado apenas quando a data final for anterior a hoje', () => {
+      expect(isPeriodOver('2026-11-01T00:00:00.000Z', today)).toBe(true);
+      expect(isPeriodOver('2026-11-27', today)).toBe(true);
+      expect(isPeriodOver('2026-11-28', today)).toBe(false);
+      expect(isPeriodOver('2026-11-29T00:00:00.000Z', today)).toBe(false);
+      expect(isPeriodOver('', today)).toBe(false);
+    });
+
+    it('deve formatar data local em AAAA-MM-DD', () => {
+      expect(toLocalIsoDate(today)).toBe('2026-11-28');
     });
   });
 });

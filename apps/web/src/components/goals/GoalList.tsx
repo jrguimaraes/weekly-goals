@@ -14,6 +14,7 @@ interface GoalListProps {
   onCategoryChange: (categoryId: string) => void;
   onStatusChange: (status: string) => void;
   isWeekClosed: boolean;
+  progressLocked?: boolean;
   onEdit: (goal: Goal) => void;
   onDelete: (goal: Goal) => void;
   onEditNotes?: (goal: Goal) => void;
@@ -29,6 +30,7 @@ export function GoalList({
   onCategoryChange,
   onStatusChange,
   isWeekClosed,
+  progressLocked = false,
   onEdit,
   onDelete,
   onEditNotes,
@@ -158,6 +160,7 @@ export function GoalList({
               key={goal.id}
               goal={goal}
               isWeekClosed={isWeekClosed}
+              progressLocked={progressLocked}
               onEdit={onEdit}
               onDelete={onDelete}
               onEditNotes={onEditNotes}

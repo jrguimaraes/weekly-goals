@@ -5,6 +5,7 @@ import type {
   CreateWeekInput,
   WeekSummary,
   CloseWeekResponse,
+  ApplyRecurringGoalsResponse,
 } from '../types/week';
 
 export const weeksService = {
@@ -31,5 +32,13 @@ export const weeksService = {
 
   async close(id: string): Promise<CloseWeekResponse> {
     return apiClient.post<CloseWeekResponse>(`/weeks/${id}/close`);
+  },
+
+  async applyRecurringGoals(id: string): Promise<ApplyRecurringGoalsResponse> {
+    return apiClient.post<ApplyRecurringGoalsResponse>(`/weeks/${id}/recurring-goals/apply`);
+  },
+
+  async remove(id: string): Promise<Week> {
+    return apiClient.delete<Week>(`/weeks/${id}`);
   },
 };

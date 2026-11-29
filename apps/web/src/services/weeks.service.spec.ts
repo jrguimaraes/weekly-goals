@@ -116,4 +116,23 @@ describe('weeksService', () => {
     expect(result).toEqual(mockClosed);
     expect(apiClient.post).toHaveBeenCalledWith('/weeks/w-1/close');
   });
+
+  it('deve aplicar metas recorrentes na semana', async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ createdCount: 3 });
+
+    const result = await weeksService.applyRecurringGoals('w-1');
+
+    expect(result).toEqual({ createdCount: 3 });
+    expect(apiClient.post).toHaveBeenCalledWith('/weeks/w-1/recurring-goals/apply');
+  });
+
+  it('deve excluir semana', async () => {
+    const mockWeek = { id: 'w-1', status: 'DRAFT' };
+    vi.mocked(apiClient.delete).mockResolvedValue(mockWeek);
+
+    const result = await weeksService.remove('w-1');
+
+    expect(result).toEqual(mockWeek);
+    expect(apiClient.delete).toHaveBeenCalledWith('/weeks/w-1');
+  });
 });

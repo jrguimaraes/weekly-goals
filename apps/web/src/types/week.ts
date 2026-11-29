@@ -14,6 +14,10 @@ export interface CloseWeekResponse extends Week {
   nextWeek: Week;
 }
 
+export interface ApplyRecurringGoalsResponse {
+  createdCount: number;
+}
+
 
 export interface CreateWeekInput {
   startDate: string;

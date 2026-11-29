@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { weeksService } from '../../../services/weeks.service';
 import { goalsService } from '../../../services/goals.service';
 import { categoriesService } from '../../../services/categories.service';
@@ -13,17 +13,19 @@ import { GoalNotesModal } from '../../../components/goals/GoalNotesModal';
 import { DeleteGoalModal } from '../../../components/goals/DeleteGoalModal';
 import { ImportPreviousGoalsModal } from '../../../components/goals/ImportPreviousGoalsModal';
 import { CloseWeekModal } from '../../../components/weeks/CloseWeekModal';
-
+import { ActivateWeekModal } from '../../../components/weeks/ActivateWeekModal';
+import { DeleteWeekModal } from '../../../components/weeks/DeleteWeekModal';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { Alert } from '../../../components/ui/Alert';
 import { getApiErrorMessage } from '../../../lib/api-client';
-import { formatDateRange } from '../../../lib/date-utils';
+import { formatDateRange, isPeriodOver } from '../../../lib/date-utils';
 import type { Week } from '../../../types/week';
 import type { Goal, GoalStatus } from '../../../types/goal';
 import type { Category } from '../../../types/category';
 
 export default function WeekGoalsPage() {
   const params = useParams();
+  const router = useRouter();
   const weekId = typeof params?.id === 'string' ? params.id : Array.isArray(params?.id) ? params.id[0] : '';
 
   const [week, setWeek] = useState<Week | null>(null);
@@ -44,6 +46,9 @@ export default function WeekGoalsPage() {
   const [notesGoal, setNotesGoal] = useState<Goal | null>(null);
   const [isCloseModalOpen, setIsCloseModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [isActivateModalOpen, setIsActivateModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isApplyingRecurring, setIsApplyingRecurring] = useState(false);
 
 
   const loadData = useCallback(
@@ -187,6 +192,41 @@ export default function WeekGoalsPage() {
     });
   }
 
+  function handleActivateSuccess(activatedWeek: Week) {
+    setWeek(activatedWeek);
+    setFeedback({
+      message: 'Semana ativada. Agora você já pode registrar o progresso das metas.',
+      variant: 'success',
+    });
+  }
+
+  function handleDeleteWeekSuccess() {
+    router.push('/weeks');
+  }
+
+  async function handleApplyRecurring() {
+    if (!weekId) return;
+    setIsApplyingRecurring(true);
+    setError(null);
+    try {
+      const { createdCount } = await weeksService.applyRecurringGoals(weekId);
+      setFeedback({
+        message:
+          createdCount === 0
+            ? 'Todas as metas recorrentes ativas já estão nesta semana.'
+            : `${createdCount} meta(s) recorrente(s) adicionada(s) à semana.`,
+        variant: createdCount === 0 ? 'info' : 'success',
+      });
+      if (createdCount > 0) {
+        await loadData(selectedCategoryId, selectedStatus);
+      }
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Não foi possível aplicar as metas recorrentes.'));
+    } finally {
+      setIsApplyingRecurring(false);
+    }
+  }
+
   function handleImportSuccess(importedGoals: Goal[]) {
     setFeedback({
       message: `${importedGoals.length} meta(s) importada(s) com sucesso da semana anterior!`,
@@ -210,7 +250,7 @@ export default function WeekGoalsPage() {
       <div className="space-y-6">
         <div className="flex items-center gap-2 text-sm text-slate-500">
           <Link href="/weeks" className="hover:text-indigo-600 transition-colors">
-            ← Voltar para Planejamento Semanal
+            ← Voltar para Semanas
           </Link>
         </div>
         <Alert variant="error" message={error} />
@@ -223,7 +263,7 @@ export default function WeekGoalsPage() {
       <div className="space-y-6">
         <div className="flex items-center gap-2 text-sm text-slate-500">
           <Link href="/weeks" className="hover:text-indigo-600 transition-colors">
-            ← Voltar para Planejamento Semanal
+            ← Voltar para Semanas
           </Link>
         </div>
         <Alert variant="warning" message="Semana não encontrada." />
@@ -232,6 +272,10 @@ export default function WeekGoalsPage() {
   }
 
   const isClosed = week.status === 'CLOSED';
+  const isDraft = week.status === 'DRAFT';
+  const isDraftPastPeriod = isDraft && isPeriodOver(week.endDate);
+  const secondaryButtonClass =
+    'inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition-colors';
   const totalGoals = goals.length;
   const completedGoals = goals.filter((g) => g.status === 'COMPLETED').length;
   const inProgressGoals = goals.filter((g) => g.status === 'IN_PROGRESS').length;
@@ -274,26 +318,33 @@ export default function WeekGoalsPage() {
         </div>
 
         {!isClosed && (
-          <div className="flex flex-wrap items-center gap-3">
-            {week.status === 'DRAFT' && (
+          <div className="flex flex-wrap items-center gap-2">
+            {isDraft && (
               <button
                 type="button"
                 onClick={() => setIsImportModalOpen(true)}
-                className="inline-flex items-center justify-center gap-2 rounded-lg border border-indigo-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-indigo-700 shadow-xs hover:bg-indigo-50 dark:border-indigo-800 dark:bg-slate-800 dark:text-indigo-300 dark:hover:bg-slate-700 transition-colors"
+                className={secondaryButtonClass}
               >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="h-4 w-4 text-indigo-600 dark:text-indigo-400"
-                  viewBox="0 0 20 20"
-                  fill="currentColor"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-                Importar Metas da Semana Anterior
+                Importar da semana anterior
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleApplyRecurring}
+              disabled={isApplyingRecurring}
+              className={secondaryButtonClass}
+              title="Adiciona as metas recorrentes ativas que ainda não estão nesta semana"
+            >
+              {isApplyingRecurring ? <LoadingSpinner size="sm" /> : null}
+              Aplicar recorrentes
+            </button>
+            {isDraft && (
+              <button
+                type="button"
+                onClick={() => setIsDeleteModalOpen(true)}
+                className="inline-flex items-center justify-center rounded-lg border border-rose-200 bg-white px-3.5 py-2 text-xs font-semibold text-rose-600 shadow-xs hover:bg-rose-50 dark:border-rose-900/60 dark:bg-slate-800 dark:text-rose-400 dark:hover:bg-rose-950/40 transition-colors"
+              >
+                Excluir semana
               </button>
             )}
             {week.status === 'ACTIVE' && (
@@ -302,7 +353,16 @@ export default function WeekGoalsPage() {
                 onClick={() => setIsCloseModalOpen(true)}
                 className="inline-flex items-center justify-center rounded-lg border border-rose-200 bg-white px-3.5 py-2 text-xs font-semibold text-rose-600 shadow-xs hover:bg-rose-50 dark:border-rose-900/60 dark:bg-slate-800 dark:text-rose-400 dark:hover:bg-rose-950/40 transition-colors"
               >
-                Encerrar Semana
+                Encerrar semana
+              </button>
+            )}
+            {isDraft && (
+              <button
+                type="button"
+                onClick={() => setIsActivateModalOpen(true)}
+                className="inline-flex items-center justify-center rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 transition-colors"
+              >
+                Ativar semana
               </button>
             )}
             <button
@@ -345,16 +405,14 @@ export default function WeekGoalsPage() {
           </Link>
         </div>
       )}
-      {week.status === 'DRAFT' && (
+      {isDraft && (
         <Alert
-          variant="warning"
-          message="Esta semana está em planejamento. Cadastre suas metas e, quando estiver pronto para iniciar, realize a ativação na tela de Semanas."
-        />
-      )}
-      {week.status === 'ACTIVE' && (
-        <Alert
-          variant="success"
-          message="Semana em andamento. Registre o progresso das metas ao longo dos dias."
+          variant={isDraftPastPeriod ? 'warning' : 'info'}
+          message={
+            isDraftPastPeriod
+              ? 'O período desta semana já terminou e ela nunca foi ativada. Você pode excluí-la ou ativá-la para registrar o que foi feito.'
+              : 'Semana em planejamento: ajuste as metas e clique em "Ativar semana" quando ela começar. O progresso fica liberado após a ativação.'
+          }
         />
       )}
 
@@ -397,6 +455,7 @@ export default function WeekGoalsPage() {
         onCategoryChange={handleCategoryFilterChange}
         onStatusChange={handleStatusFilterChange}
         isWeekClosed={isClosed}
+        progressLocked={isDraft}
         onEdit={handleOpenEdit}
         onDelete={handleOpenDelete}
         onEditNotes={handleOpenNotes}
@@ -440,6 +499,20 @@ export default function WeekGoalsPage() {
         onClose={() => setIsCloseModalOpen(false)}
         week={week}
         onSuccess={handleCloseWeekSuccess}
+      />
+
+      {/* Modais de ciclo de vida da semana */}
+      <ActivateWeekModal
+        isOpen={isActivateModalOpen}
+        onClose={() => setIsActivateModalOpen(false)}
+        week={week}
+        onSuccess={handleActivateSuccess}
+      />
+      <DeleteWeekModal
+        isOpen={isDeleteModalOpen}
+        onClose={() => setIsDeleteModalOpen(false)}
+        week={week}
+        onSuccess={handleDeleteWeekSuccess}
       />
 
       {/* Modal de Importação da Semana Anterior */}
