@@ -123,7 +123,7 @@ describe('GoalCard', () => {
       />
     );
 
-    expect(html).toContain('Acompanhamento:');
+    expect(html).toContain('Desmarcar meta concluída');
     expect(html).toContain('Concluída');
   });
 
@@ -184,7 +184,7 @@ describe('GoalCard', () => {
     expect(html).toContain('sem atualizações');
   });
 
-  it('deve exibir indicador discreto "💬 Ver contexto" e não exibir bloco de texto da observação quando goal.notes estiver preenchido', () => {
+  it('deve exibir botão destacado "Ver contexto" e não exibir bloco de texto da observação quando goal.notes estiver preenchido', () => {
     const goalWithNotes: Goal = {
       ...binaryGoal,
       notes: 'Não concluí na quarta porque estive doente.',
@@ -200,11 +200,12 @@ describe('GoalCard', () => {
 
     expect(html).not.toContain('Contexto / Observação');
     expect(html).not.toContain('Não concluí na quarta porque estive doente.');
-    expect(html).toContain('💬 Ver contexto');
-    expect(html).not.toContain('+ Contexto');
+    expect(html).toContain('aria-label="Ver contexto"');
+    expect(html).toContain('text-amber-600');
+    expect(html).not.toContain('Adicionar contexto');
   });
 
-  it('deve exibir botão "+ Contexto" quando goal.notes não estiver preenchido', () => {
+  it('deve exibir botão "Adicionar contexto" quando goal.notes não estiver preenchido', () => {
     const html = renderToString(
       <GoalCard
         goal={quantityGoal}
@@ -213,7 +214,7 @@ describe('GoalCard', () => {
       />
     );
 
-    expect(html).toContain('+ Contexto');
+    expect(html).toContain('aria-label="Adicionar contexto"');
     expect(html).not.toContain('Ver contexto');
   });
 });

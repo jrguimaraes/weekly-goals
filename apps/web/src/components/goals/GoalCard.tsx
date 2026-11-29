@@ -9,6 +9,8 @@ import type { Goal } from '../../types/goal';
 interface GoalCardProps {
   goal: Goal;
   isWeekClosed: boolean;
+  /** Bloqueia apenas o registro de progresso (ex.: semana ainda em planejamento). */
+  progressLocked?: boolean;
   onEdit?: (goal: Goal) => void;
   onDelete?: (goal: Goal) => void;
   onEditNotes?: (goal: Goal) => void;
@@ -18,6 +20,7 @@ interface GoalCardProps {
 export function GoalCard({
   goal,
   isWeekClosed,
+  progressLocked = false,
   onEdit,
   onDelete,
   onEditNotes,
@@ -56,6 +59,7 @@ export function GoalCard({
                 className="h-3 w-3 text-emerald-600 dark:text-emerald-400"
                 viewBox="0 0 20 20"
                 fill="currentColor"
+                aria-hidden="true"
               >
                 <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
               </svg>
@@ -82,12 +86,9 @@ export function GoalCard({
           <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 mb-1.5">
             <span className="truncate pr-2">
               {goal.type === 'BINARY' ? (
-                <>
-                  Critério:{' '}
-                  <strong className="text-slate-800 dark:text-slate-200 font-semibold">
-                    {goal.status === 'COMPLETED' ? 'Realizada' : 'Pendente'}
-                  </strong>
-                </>
+                <strong className="text-slate-800 dark:text-slate-200 font-semibold">
+                  {goal.status === 'COMPLETED' ? 'Realizada' : 'A fazer'}
+                </strong>
               ) : (
                 <>
                   Progresso:{' '}
@@ -142,87 +143,92 @@ export function GoalCard({
       {/* Rodapé: Acompanhamento e Ações */}
       <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
         {onProgressChange && (
-          <div className="space-y-1.5">
-            <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">Acompanhamento:</span>
-            <GoalProgressControl
-              goal={goal}
-              isWeekClosed={isWeekClosed}
-              onProgressChange={onProgressChange}
-            />
-          </div>
+          <GoalProgressControl
+            goal={goal}
+            isWeekClosed={isWeekClosed || progressLocked}
+            onProgressChange={onProgressChange}
+          />
         )}
 
-        <div className="flex items-center justify-between gap-2 pt-1">
-          {goal.updatedAt ? (
-            <span className="text-xs text-slate-400 dark:text-slate-500">
-              {formatRelativeUpdatedAt(goal.updatedAt, goal.createdAt)}
-            </span>
-          ) : (
-            <span />
-          )}
+        <div className="flex items-center justify-between gap-2">
+          <span className="min-w-0 truncate text-xs text-slate-400 dark:text-slate-500">
+            {isWeekClosed
+              ? 'Semana fechada (somente leitura)'
+              : goal.updatedAt
+              ? formatRelativeUpdatedAt(goal.updatedAt, goal.createdAt)
+              : ''}
+          </span>
 
-          {isWeekClosed ? (
-            <span className="text-xs text-slate-400 dark:text-slate-500 italic">
-              Semana fechada (somente leitura)
-            </span>
-          ) : (onEdit || onDelete || onEditNotes) ? (
-            <div className="flex items-center gap-1.5">
+          {!isWeekClosed && (onEdit || onDelete || onEditNotes) ? (
+            <div className="flex shrink-0 items-center gap-1">
               {onEditNotes && (
-                <button
-                  type="button"
+                <IconButton
                   onClick={() => onEditNotes(goal)}
-                  className={`inline-flex items-center gap-1 justify-center rounded-lg border px-2 py-1.5 text-xs font-semibold shadow-xs transition-colors ${
-                    hasNotes
-                      ? 'border-amber-200 bg-amber-50/70 text-amber-800 hover:bg-amber-100 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-900/60'
-                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-                  }`}
-                  title={hasNotes ? 'Visualizar e editar contexto' : 'Adicionar contexto ou anotação'}
+                  label={hasNotes ? 'Ver contexto' : 'Adicionar contexto'}
+                  tone={hasNotes ? 'amber' : 'slate'}
                 >
-                  {hasNotes ? (
-                    <span>💬 Ver contexto</span>
-                  ) : (
-                    <>
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        className="h-3 w-3 text-slate-500 dark:text-slate-400"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={2}
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                        />
-                      </svg>
-                      <span>+ Contexto</span>
-                    </>
-                  )}
-                </button>
+                  <path d="M7 8h10M7 12h6m-9 8 3.5-3H18a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v14z" />
+                </IconButton>
               )}
               {onEdit && (
-                <button
-                  type="button"
-                  onClick={() => onEdit(goal)}
-                  className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 transition-colors"
-                >
-                  Editar
-                </button>
+                <IconButton onClick={() => onEdit(goal)} label="Editar" tone="slate">
+                  <path d="M16.86 4.49a2.1 2.1 0 1 1 2.97 2.97L8.5 18.8l-4 .7.7-4z" />
+                </IconButton>
               )}
               {onDelete && (
-                <button
-                  type="button"
-                  onClick={() => onDelete(goal)}
-                  className="inline-flex items-center justify-center rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-rose-600 shadow-xs hover:bg-rose-50 dark:border-rose-900/60 dark:bg-slate-800 dark:text-rose-400 dark:hover:bg-rose-950/40 transition-colors"
-                >
-                  Excluir
-                </button>
+                <IconButton onClick={() => onDelete(goal)} label="Excluir" tone="rose">
+                  <path d="M4 7h16M10 11v6m4-6v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+                </IconButton>
               )}
             </div>
           ) : null}
         </div>
       </div>
     </div>
+  );
+}
+
+const ICON_TONES = {
+  slate:
+    'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100',
+  amber:
+    'text-amber-600 bg-amber-50 hover:bg-amber-100 dark:text-amber-300 dark:bg-amber-950/40 dark:hover:bg-amber-900/60',
+  rose:
+    'text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:text-slate-400 dark:hover:bg-rose-950/40 dark:hover:text-rose-400',
+} as const;
+
+function IconButton({
+  onClick,
+  label,
+  tone,
+  children,
+}: {
+  onClick: () => void;
+  label: string;
+  tone: keyof typeof ICON_TONES;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={label}
+      aria-label={label}
+      className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${ICON_TONES[tone]}`}
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="h-4 w-4"
+        aria-hidden="true"
+      >
+        {children}
+      </svg>
+    </button>
   );
 }
