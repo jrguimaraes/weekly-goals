@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useCallback } from 'react';
+import { formatPercent } from '../lib/format';
 import Link from 'next/link';
 import { weeksService } from '../services/weeks.service';
 import { goalsService } from '../services/goals.service';
@@ -315,7 +316,7 @@ export default function HomePage() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <MetricsCard
             title="Taxa de Conclusão"
-            value={`${summary.completionRate}%`}
+            value={formatPercent(summary.completionRate)}
             description={`${summary.completedGoals} de ${summary.totalGoals} metas totalmente concluídas`}
             percentage={summary.completionRate}
             variant="emerald"
@@ -323,7 +324,7 @@ export default function HomePage() {
 
           <MetricsCard
             title="Taxa de Progresso"
-            value={`${summary.progressRate}%`}
+            value={formatPercent(summary.progressRate)}
             description="Avanço ponderado considerando progresso acumulado"
             percentage={summary.progressRate}
             variant="indigo"

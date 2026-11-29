@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatPercent } from '../../lib/format';
 import type { CategoryMetricsResult } from '../../types/week';
 
 interface ReportCategoriesProps {
@@ -64,8 +65,8 @@ export function ReportCategories({ categories }: ReportCategoriesProps) {
                 </div>
 
                 <div className="flex items-center justify-between text-[10px] text-slate-700 dark:text-slate-300 print:text-slate-600 print:text-[9.5px]">
-                  <span>Progresso: <strong>{`${cat.progressRate}%`}</strong></span>
-                  <span>Conclusão: <strong>{`${cat.completionRate}%`}</strong></span>
+                  <span>Progresso: <strong>{formatPercent(cat.progressRate)}</strong></span>
+                  <span>Conclusão: <strong>{formatPercent(cat.completionRate)}</strong></span>
                 </div>
               </div>
             </div>

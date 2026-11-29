@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatPercent } from '../../lib/format';
 import type { ReportSnapshot } from '../../types/report';
 
 interface ReportHighlightsProps {
@@ -82,7 +83,7 @@ export function ReportHighlights({ report }: ReportHighlightsProps) {
       key: `low-cat-${cat.categoryId}`,
       text: (
         <span>
-          <strong>{`${cat.categoryName}:`}</strong> {`conclusão de ${cat.completionRate}% (${cat.completedGoals} de ${cat.totalGoals} ${cat.totalGoals === 1 ? 'meta cumprida' : 'metas cumpridas'}).`}
+          <strong>{`${cat.categoryName}:`}</strong> {`conclusão de ${formatPercent(cat.completionRate)} (${cat.completedGoals} de ${cat.totalGoals} ${cat.totalGoals === 1 ? 'meta cumprida' : 'metas cumpridas'}).`}
         </span>
       ),
     });

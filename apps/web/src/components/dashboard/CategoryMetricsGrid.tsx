@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatPercent } from '../../lib/format';
 import type { CategoryMetricsResult } from '../../types/week';
 
 interface CategoryMetricsGridProps {
@@ -31,14 +32,14 @@ export function CategoryMetricsGrid({ categories }: CategoryMetricsGridProps) {
               </p>
             </div>
             <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-              {`${cat.completionRate}%`}
+              {formatPercent(cat.completionRate)}
             </span>
           </div>
 
           <div className="mt-4 space-y-2">
             <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
               <span>Progresso acumulado</span>
-              <span className="font-semibold text-indigo-700 dark:text-indigo-400">{`${cat.progressRate}%`}</span>
+              <span className="font-semibold text-indigo-700 dark:text-indigo-400">{formatPercent(cat.progressRate)}</span>
             </div>
             <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
               <div
