@@ -878,6 +878,42 @@ describe('WeeksService', () => {
       expect(mockTx.goal.create).not.toHaveBeenCalled();
     });
 
+    it.each([WeekStatus.ACTIVE, WeekStatus.CLOSED])(
+      'não deve gerar metas recorrentes quando a próxima semana existente estiver %s',
+      async (nextStatus) => {
+        const closedWeek = { ...activeWeek, status: WeekStatus.CLOSED, closedAt: new Date() };
+        const nextWeek = { id: 'week-next', startDate: new Date('2026-09-14'), endDate: new Date('2026-09-20'), status: nextStatus };
+
+        const mockTx = {
+          goal: {
+            findMany: vi.fn().mockResolvedValue([]),
+            create: vi.fn(),
+          },
+          category: {
+            findMany: vi.fn().mockResolvedValue([]),
+          },
+          week: {
+            update: vi.fn().mockResolvedValue(closedWeek),
+            findFirst: vi.fn().mockResolvedValue(nextWeek),
+            create: vi.fn(),
+          },
+          recurringGoal: {
+            findMany: vi.fn(),
+          },
+        };
+
+        vi.spyOn(prismaService.week, 'findUnique').mockResolvedValue(activeWeek);
+        vi.spyOn(prismaService, '$transaction').mockImplementation(async (cb: any) => cb(mockTx));
+        vi.spyOn(reportsService, 'create').mockResolvedValue({} as any);
+
+        const result = await service.close('week-1');
+
+        expect(result.nextWeek).toEqual(nextWeek);
+        expect(mockTx.recurringGoal.findMany).not.toHaveBeenCalled();
+        expect(mockTx.goal.create).not.toHaveBeenCalled();
+      },
+    );
+
     it('deve gerar múltiplas metas recorrentes de categorias diferentes na próxima semana', async () => {
       const closedWeek = { ...activeWeek, status: WeekStatus.CLOSED, closedAt: new Date() };
       const nextWeek = { id: 'week-next', startDate: new Date('2026-09-14'), endDate: new Date('2026-09-20'), status: WeekStatus.DRAFT };

@@ -256,4 +256,100 @@ describe('Weeks (e2e)', () => {
       expect(week2InDb?.status).toBe(WeekStatus.DRAFT);
     });
   });
+
+  describe('POST /api/weeks/:id/close', () => {
+    afterEach(async () => {
+      await prisma.week.deleteMany();
+      await prisma.recurringGoal.deleteMany();
+      await prisma.category.deleteMany();
+    });
+
+    it('nao deve inserir metas recorrentes na proxima semana quando ela ja estiver CLOSED', async () => {
+      const category = await request(app.getHttpServer())
+        .post('/api/categories')
+        .send({ name: 'Recorrência e2e' })
+        .expect(201);
+
+      await request(app.getHttpServer())
+        .post('/api/recurring-goals')
+        .send({
+          categoryId: category.body.id,
+          title: 'Meditar',
+          type: 'BINARY',
+        })
+        .expect(201);
+
+      const weekA = await request(app.getHttpServer())
+        .post('/api/weeks')
+        .send({ startDate: '2026-12-01' })
+        .expect(201);
+
+      const weekB = await request(app.getHttpServer())
+        .post('/api/weeks')
+        .send({ startDate: '2026-12-08' })
+        .expect(201);
+
+      // Fecha a semana B antes da A (fora de ordem cronológica)
+      await request(app.getHttpServer())
+        .post(`/api/weeks/${weekB.body.id}/activate`)
+        .expect(200);
+      await request(app.getHttpServer())
+        .post(`/api/weeks/${weekB.body.id}/close`)
+        .expect(200);
+
+      const goalsInBAfterClose = await prisma.goal.count({
+        where: { weekId: weekB.body.id },
+      });
+
+      await request(app.getHttpServer())
+        .post(`/api/weeks/${weekA.body.id}/activate`)
+        .expect(200);
+      const closeA = await request(app.getHttpServer())
+        .post(`/api/weeks/${weekA.body.id}/close`)
+        .expect(200);
+
+      expect(closeA.body.nextWeek.id).toBe(weekB.body.id);
+
+      const goalsInB = await prisma.goal.count({
+        where: { weekId: weekB.body.id },
+      });
+      expect(goalsInB).toBe(goalsInBAfterClose);
+    });
+
+    it('deve inserir metas recorrentes na proxima semana quando ela estiver em DRAFT', async () => {
+      const category = await request(app.getHttpServer())
+        .post('/api/categories')
+        .send({ name: 'Recorrência e2e' })
+        .expect(201);
+
+      await request(app.getHttpServer())
+        .post('/api/recurring-goals')
+        .send({
+          categoryId: category.body.id,
+          title: 'Meditar',
+          type: 'BINARY',
+        })
+        .expect(201);
+
+      const week = await request(app.getHttpServer())
+        .post('/api/weeks')
+        .send({ startDate: '2026-12-01' })
+        .expect(201);
+
+      await request(app.getHttpServer())
+        .post(`/api/weeks/${week.body.id}/activate`)
+        .expect(200);
+      const closeRes = await request(app.getHttpServer())
+        .post(`/api/weeks/${week.body.id}/close`)
+        .expect(200);
+
+      expect(closeRes.body.nextWeek.status).toBe(WeekStatus.DRAFT);
+
+      const nextGoals = await prisma.goal.findMany({
+        where: { weekId: closeRes.body.nextWeek.id },
+      });
+      expect(nextGoals).toHaveLength(1);
+      expect(nextGoals[0].title).toBe('Meditar');
+    });
+  });
 });
