@@ -5,11 +5,11 @@ import { GoalQuickList } from './GoalQuickList';
 import type { Goal } from '../../types/goal';
 import type { Category } from '../../types/category';
 
-const category = (id: string, name: string): Category => ({
+const category = (id: string, name: string, position = 0): Category => ({
   id,
   name,
   description: null,
-  position: 0,
+  position,
   isActive: true,
   createdAt: '2026-09-01T00:00:00Z',
   updatedAt: '2026-09-01T00:00:00Z',
@@ -29,8 +29,8 @@ const baseGoal: Omit<Goal, 'id' | 'title' | 'categoryId' | 'category'> = {
 };
 
 describe('GoalQuickList', () => {
-  const saude = category('c-2', 'Saúde');
-  const estudos = category('c-1', 'Estudos');
+  const saude = category('c-2', 'Saúde', 0);
+  const estudos = category('c-1', 'Estudos', 1);
 
   const goals: Goal[] = [
     { ...baseGoal, id: 'g-1', title: 'Correr', categoryId: 'c-2', category: saude, type: 'QUANTITY', targetValue: 4, currentValue: 1, status: 'IN_PROGRESS', priority: 'HIGH' },
@@ -38,12 +38,27 @@ describe('GoalQuickList', () => {
     { ...baseGoal, id: 'g-3', title: 'Meditar', categoryId: 'c-2', category: saude, currentValue: 1, status: 'COMPLETED' },
   ];
 
-  it('deve agrupar metas por categoria em ordem alfabética com resumo de progresso', () => {
-    const html = renderToString(
-      <GoalQuickList goals={goals} isWeekClosed={false} onProgressChange={vi.fn()} onEditNotes={vi.fn()} />
+  const render = (el: React.ReactElement) => renderToString(el).replace(/<!-- -->/g, '');
+
+  it('deve agrupar metas por prioridade por padrão, da mais alta para a mais baixa', () => {
+    const html = render(<GoalQuickList goals={goals} isWeekClosed={false} onProgressChange={vi.fn()} />);
+
+    expect(html.indexOf('Alta prioridade')).toBeLessThan(html.indexOf('Média prioridade'));
+    expect(html.indexOf('Correr')).toBeLessThan(html.indexOf('Ler artigo'));
+    expect(html).toContain('0 de 1 concluídas');
+    expect(html).toContain('1 de 2 concluídas');
+    expect(html).toContain('· Estudos');
+  });
+
+  it('deve agrupar metas por categoria na ordem definida pelo usuário com resumo de progresso', () => {
+    const html = render(
+      <GoalQuickList goals={goals} sortBy="category" isWeekClosed={false} onProgressChange={vi.fn()} onEditNotes={vi.fn()} />
     );
 
-    expect(html.indexOf('Estudos')).toBeLessThan(html.indexOf('Saúde'));
+    expect(html.indexOf('Saúde')).toBeLessThan(html.indexOf('Estudos'));
+    expect(html.indexOf('Correr')).toBeLessThan(html.indexOf('Meditar'));
+    expect(html).toContain('1 de 2 concluídas');
+    expect(html).not.toContain('· Saúde');
     expect(html).toContain('1 de 4');
     expect(html).toContain('Realizada');
     expect(html).toContain('A fazer');

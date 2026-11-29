@@ -16,12 +16,13 @@ import { Alert } from '../components/ui/Alert';
 import { getApiErrorMessage } from '../lib/api-client';
 import { formatDateRange, isPeriodOver } from '../lib/date-utils';
 import { getWeekTimeline } from '../lib/week-progress';
-import { sortGoalsByPriority } from '../lib/goal-utils';
+import { sortGoals, type GoalSortMode } from '../lib/goal-utils';
 import type { Week, WeekSummary } from '../types/week';
 import type { Goal } from '../types/goal';
 
 type GoalsView = 'list' | 'cards';
 const GOALS_VIEW_STORAGE_KEY = 'home-goals-view';
+const GOALS_SORT_STORAGE_KEY = 'home-goals-sort';
 
 export default function HomePage() {
   const [currentWeek, setCurrentWeek] = useState<Week | null>(null);
@@ -35,6 +36,7 @@ export default function HomePage() {
   const [isCloseModalOpen, setIsCloseModalOpen] = useState(false);
   const [notesGoal, setNotesGoal] = useState<Goal | null>(null);
   const [goalsView, setGoalsView] = useState<GoalsView>('list');
+  const [goalsSort, setGoalsSort] = useState<GoalSortMode>('priority');
 
   useEffect(() => {
     try {
@@ -43,6 +45,10 @@ export default function HomePage() {
         // eslint-disable-next-line react-hooks/set-state-in-effect -- preferência lida após a hidratação
         setGoalsView(saved);
       }
+      const savedSort = localStorage.getItem(GOALS_SORT_STORAGE_KEY);
+      if (savedSort === 'priority' || savedSort === 'category') {
+        setGoalsSort(savedSort);
+      }
     } catch {
       // Ignora indisponibilidade do localStorage (ex.: navegação privada)
     }
@@ -50,11 +56,12 @@ export default function HomePage() {
 
   function changeGoalsView(view: GoalsView) {
     setGoalsView(view);
-    try {
-      localStorage.setItem(GOALS_VIEW_STORAGE_KEY, view);
-    } catch {
-      // Ignora indisponibilidade do localStorage
-    }
+    savePreference(GOALS_VIEW_STORAGE_KEY, view);
+  }
+
+  function changeGoalsSort(sort: GoalSortMode) {
+    setGoalsSort(sort);
+    savePreference(GOALS_SORT_STORAGE_KEY, sort);
   }
 
   const loadDashboard = useCallback(async () => {
@@ -339,32 +346,28 @@ export default function HomePage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Metas da semana</h2>
           {goals.length > 0 && (
-            <div
-              role="radiogroup"
-              aria-label="Modo de exibição das metas"
-              className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900"
-            >
-              {(
-                [
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400" aria-hidden="true">
+                Ordenar por
+              </span>
+              <SegmentedControl
+                label="Ordenar metas por"
+                value={goalsSort}
+                onChange={changeGoalsSort}
+                options={[
+                  ['priority', 'Prioridade'],
+                  ['category', 'Categoria'],
+                ]}
+              />
+              <SegmentedControl
+                label="Modo de exibição das metas"
+                value={goalsView}
+                onChange={changeGoalsView}
+                options={[
                   ['list', 'Lista'],
                   ['cards', 'Cartões'],
-                ] as const
-              ).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={goalsView === value}
-                  onClick={() => changeGoalsView(value)}
-                  className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
-                    goalsView === value
-                      ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
-                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
+                ]}
+              />
             </div>
           )}
         </div>
@@ -387,13 +390,14 @@ export default function HomePage() {
         ) : goalsView === 'list' ? (
           <GoalQuickList
             goals={goals}
+            sortBy={goalsSort}
             isWeekClosed={currentWeek.status === 'CLOSED'}
             onProgressChange={handleProgressChange}
             onEditNotes={(g) => setNotesGoal(g)}
           />
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {sortGoalsByPriority(goals).map((goal) => (
+            {sortGoals(goals, goalsSort).map((goal) => (
               <GoalCard
                 key={goal.id}
                 goal={goal}
@@ -433,6 +437,51 @@ export default function HomePage() {
           loadDashboard();
         }}
       />
+    </div>
+  );
+}
+
+function savePreference(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Ignora indisponibilidade do localStorage (ex.: navegação privada)
+  }
+}
+
+function SegmentedControl<T extends string>({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: T;
+  onChange: (value: T) => void;
+  options: [T, string][];
+}) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900"
+    >
+      {options.map(([optionValue, optionLabel]) => (
+        <button
+          key={optionValue}
+          type="button"
+          role="radio"
+          aria-checked={value === optionValue}
+          onClick={() => onChange(optionValue)}
+          className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
+            value === optionValue
+              ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
+              : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
+          }`}
+        >
+          {optionLabel}
+        </button>
+      ))}
     </div>
   );
 }

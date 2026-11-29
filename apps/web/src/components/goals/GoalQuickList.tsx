@@ -3,72 +3,86 @@
 import React from 'react';
 import { GoalProgressControl } from './GoalProgressControl';
 import { GoalPriorityBadge } from './GoalPriorityBadge';
-import { sortGoalsByPriority } from '../../lib/goal-utils';
-import type { Goal } from '../../types/goal';
+import { groupGoals, type GoalSortMode } from '../../lib/goal-utils';
+import type { Goal, GoalPriority } from '../../types/goal';
 
 interface GoalQuickListProps {
   goals: Goal[];
   isWeekClosed: boolean;
   onProgressChange: (goalId: string, newValue: number) => Promise<void>;
   onEditNotes?: (goal: Goal) => void;
+  /** Agrupamento das metas: por prioridade (padrão) ou pela ordem das categorias. */
+  sortBy?: GoalSortMode;
 }
 
-interface CategoryGroup {
-  id: string;
-  name: string;
-  goals: Goal[];
-}
-
-function groupByCategory(goals: Goal[]): CategoryGroup[] {
-  const groups = new Map<string, CategoryGroup>();
-  for (const goal of sortGoalsByPriority(goals)) {
-    const id = goal.categoryId;
-    const group = groups.get(id) ?? { id, name: goal.category?.name ?? 'Sem categoria', goals: [] };
-    group.goals.push(goal);
-    groups.set(id, group);
-  }
-  return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
-}
+const PRIORITY_DOT: Record<GoalPriority, string> = {
+  HIGH: 'bg-red-500',
+  MEDIUM: 'bg-amber-500',
+  LOW: 'bg-slate-400',
+};
 
 /**
- * Lista compacta de metas agrupadas por categoria, pensada para o registro rápido de progresso diário.
+ * Lista compacta de metas agrupadas por prioridade ou categoria, pensada para o registro rápido de progresso diário.
  */
-export function GoalQuickList({ goals, isWeekClosed, onProgressChange, onEditNotes }: GoalQuickListProps) {
+export function GoalQuickList({
+  goals,
+  isWeekClosed,
+  onProgressChange,
+  onEditNotes,
+  sortBy = 'priority',
+}: GoalQuickListProps) {
   return (
     <div className="space-y-4">
-      {groupByCategory(goals).map((group) => (
-        <section
-          key={group.id}
-          aria-label={group.name}
-          className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900"
-        >
-          <h3 className="border-b border-slate-100 bg-slate-50/70 px-4 py-2 text-xs font-bold uppercase tracking-wide text-slate-600 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-300">
-            {group.name}
-          </h3>
-          <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-            {group.goals.map((goal) => (
-              <GoalQuickRow
-                key={goal.id}
-                goal={goal}
-                isWeekClosed={isWeekClosed}
-                onProgressChange={onProgressChange}
-                onEditNotes={onEditNotes}
-              />
-            ))}
-          </ul>
-        </section>
-      ))}
+      {groupGoals(goals, sortBy).map((group) => {
+        const done = group.goals.filter((g) => g.status === 'COMPLETED').length;
+        return (
+          <section
+            key={group.id}
+            aria-label={group.name}
+            className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900"
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-4 py-2 dark:border-slate-800 dark:bg-slate-800/40">
+              <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+                {sortBy === 'priority' && (
+                  <span
+                    className={`h-2 w-2 rounded-full ${PRIORITY_DOT[group.goals[0].priority]}`}
+                    aria-hidden="true"
+                  />
+                )}
+                {group.name}
+              </h3>
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                {done} de {group.goals.length} concluídas
+              </span>
+            </div>
+            <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+              {group.goals.map((goal) => (
+                <GoalQuickRow
+                  key={goal.id}
+                  goal={goal}
+                  sortBy={sortBy}
+                  isWeekClosed={isWeekClosed}
+                  onProgressChange={onProgressChange}
+                  onEditNotes={onEditNotes}
+                />
+              ))}
+            </ul>
+          </section>
+        );
+      })}
     </div>
   );
 }
 
 function GoalQuickRow({
   goal,
+  sortBy,
   isWeekClosed,
   onProgressChange,
   onEditNotes,
 }: {
   goal: Goal;
+  sortBy: GoalSortMode;
   isWeekClosed: boolean;
   onProgressChange: (goalId: string, newValue: number) => Promise<void>;
   onEditNotes?: (goal: Goal) => void;
@@ -90,7 +104,9 @@ function GoalQuickRow({
           >
             {goal.title}
           </span>
-          {goal.priority === 'HIGH' && <GoalPriorityBadge priority={goal.priority} size="sm" />}
+          {sortBy === 'category' && goal.priority === 'HIGH' && (
+            <GoalPriorityBadge priority={goal.priority} size="sm" />
+          )}
         </div>
         <div className="mt-1.5 flex items-center gap-2">
           <div className="h-1.5 w-full max-w-48 rounded-full bg-slate-100 dark:bg-slate-800">
@@ -104,6 +120,9 @@ function GoalQuickRow({
           <span className="shrink-0 text-xs font-medium text-slate-500 dark:text-slate-400">
             {goal.type === 'QUANTITY' ? `${goal.currentValue} de ${goal.targetValue}` : isCompleted ? 'Realizada' : 'A fazer'}
           </span>
+          {sortBy === 'priority' && goal.category && (
+            <span className="truncate text-xs text-slate-400 dark:text-slate-500">· {goal.category.name}</span>
+          )}
         </div>
       </div>
 
