@@ -250,6 +250,14 @@ export class WeeksService {
         });
       }
 
+      // Semanas ACTIVE ou CLOSED já em andamento/congeladas não recebem metas recorrentes
+      if (nextWeek.status !== WeekStatus.DRAFT) {
+        return {
+          ...updatedWeek,
+          nextWeek,
+        };
+      }
+
       const activeRecurringGoals = await tx.recurringGoal.findMany({
         where: {
           active: true,
