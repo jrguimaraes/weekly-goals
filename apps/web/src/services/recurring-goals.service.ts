@@ -25,4 +25,8 @@ export const recurringGoalsService = {
   async toggleActive(id: string): Promise<RecurringGoal> {
     return apiClient.patch<RecurringGoal>(`/recurring-goals/${id}/toggle`);
   },
+
+  async remove(id: string): Promise<RecurringGoal> {
+    return apiClient.delete<RecurringGoal>(`/recurring-goals/${id}`);
+  },
 };

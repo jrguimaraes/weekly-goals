@@ -4,6 +4,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { recurringGoalsService } from '../../services/recurring-goals.service';
 import { categoriesService } from '../../services/categories.service';
 import { RecurringGoalFormModal } from '../../components/recurring-goals/RecurringGoalFormModal';
+import { DeleteRecurringGoalModal } from '../../components/recurring-goals/DeleteRecurringGoalModal';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
 import { Alert } from '../../components/ui/Alert';
 import { Badge } from '../../components/ui/Badge';
@@ -22,6 +23,7 @@ export default function RecurringGoalsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingGoal, setEditingGoal] = useState<RecurringGoal | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [deletingGoal, setDeletingGoal] = useState<RecurringGoal | null>(null);
 
   const loadData = useCallback(async () => {
     try {
@@ -248,6 +250,14 @@ export default function RecurringGoalsPage() {
                   >
                     Editar
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setDeletingGoal(item)}
+                    className="rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50 dark:border-rose-900/60 dark:bg-slate-800 dark:text-rose-300 dark:hover:bg-rose-950/40 transition-colors"
+                  >
+                    Excluir
+                  </button>
                 </div>
               </li>
             ))}
@@ -262,6 +272,16 @@ export default function RecurringGoalsPage() {
         recurringGoal={editingGoal}
         categories={categories}
         onSuccess={handleSaved}
+      />
+
+      <DeleteRecurringGoalModal
+        isOpen={deletingGoal !== null}
+        onClose={() => setDeletingGoal(null)}
+        recurringGoal={deletingGoal}
+        onSuccess={(deleted) => {
+          setRecurringGoals((prev) => prev.filter((g) => g.id !== deleted.id));
+          setFeedback(`Meta recorrente "${deleted.title}" excluída.`);
+        }}
       />
     </div>
   );

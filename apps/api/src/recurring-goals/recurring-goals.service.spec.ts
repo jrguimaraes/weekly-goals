@@ -44,6 +44,7 @@ describe('RecurringGoalsService', () => {
               findUnique: vi.fn(),
               create: vi.fn(),
               update: vi.fn(),
+              delete: vi.fn(),
             },
             category: {
               findUnique: vi.fn(),
@@ -332,6 +333,28 @@ describe('RecurringGoalsService', () => {
         include: { category: true },
       });
       expect(result.active).toBe(true);
+    });
+  });
+
+  describe('remove', () => {
+    it('deve excluir a meta recorrente existente', async () => {
+      vi.mocked(prismaService.recurringGoal.findUnique).mockResolvedValue(mockRecurringGoal as any);
+      vi.mocked(prismaService.recurringGoal.delete).mockResolvedValue(mockRecurringGoal as any);
+
+      const result = await service.remove('rec-1');
+
+      expect(prismaService.recurringGoal.delete).toHaveBeenCalledWith({
+        where: { id: 'rec-1' },
+        include: { category: true },
+      });
+      expect(result).toEqual(mockRecurringGoal);
+    });
+
+    it('deve lançar NotFoundException se a meta recorrente não existir', async () => {
+      vi.mocked(prismaService.recurringGoal.findUnique).mockResolvedValue(null);
+
+      await expect(service.remove('inexistente')).rejects.toThrow(NotFoundException);
+      expect(prismaService.recurringGoal.delete).not.toHaveBeenCalled();
     });
   });
 });

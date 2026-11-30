@@ -164,4 +164,19 @@ export class RecurringGoalsService {
       },
     });
   }
+
+  /**
+   * Exclui definitivamente uma meta recorrente. As metas já criadas nas semanas a partir dela
+   * são cópias independentes e permanecem intactas.
+   */
+  async remove(id: string): Promise<RecurringGoal> {
+    await this.findById(id);
+
+    return this.prisma.recurringGoal.delete({
+      where: { id },
+      include: {
+        category: true,
+      },
+    });
+  }
 }

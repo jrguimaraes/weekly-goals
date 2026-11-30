@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -59,5 +60,15 @@ export class RecurringGoalsController {
   @ApiResponse({ status: 404, description: 'Meta recorrente não encontrada' })
   async toggleActive(@Param('id') id: string): Promise<RecurringGoal> {
     return this.recurringGoalsService.toggleActive(id);
+  }
+
+  @Delete(':id')
+  @ApiOperation({
+    summary: 'Exclui uma meta recorrente (metas já criadas nas semanas não são afetadas)',
+  })
+  @ApiResponse({ status: 200, description: 'Meta recorrente excluída com sucesso' })
+  @ApiResponse({ status: 404, description: 'Meta recorrente não encontrada' })
+  async remove(@Param('id') id: string): Promise<RecurringGoal> {
+    return this.recurringGoalsService.remove(id);
   }
 }

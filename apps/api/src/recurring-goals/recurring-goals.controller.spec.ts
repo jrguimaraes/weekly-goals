@@ -38,6 +38,7 @@ describe('RecurringGoalsController', () => {
             create: vi.fn(),
             update: vi.fn(),
             toggleActive: vi.fn(),
+            remove: vi.fn(),
           },
         },
       ],
@@ -112,6 +113,17 @@ describe('RecurringGoalsController', () => {
 
       expect(service.toggleActive).toHaveBeenCalledWith('rec-1');
       expect(result).toEqual(toggled);
+    });
+  });
+
+  describe('remove', () => {
+    it('deve chamar service.remove com o id', async () => {
+      vi.mocked(service.remove).mockResolvedValue(mockRecurringGoal as any);
+
+      const result = await controller.remove('rec-1');
+
+      expect(service.remove).toHaveBeenCalledWith('rec-1');
+      expect(result).toEqual(mockRecurringGoal);
     });
   });
 });

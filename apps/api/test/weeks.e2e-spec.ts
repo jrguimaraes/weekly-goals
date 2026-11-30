@@ -317,6 +317,26 @@ describe('Weeks (e2e)', () => {
         .expect(409);
     });
 
+    it('deve excluir meta recorrente sem afetar metas ja criadas nas semanas', async () => {
+      await createRecurring('Alongar');
+      const week = await request(app.getHttpServer())
+        .post('/api/weeks')
+        .send({ startDate: '2026-12-01' })
+        .expect(201);
+
+      const [recurring] = await prisma.recurringGoal.findMany();
+      await request(app.getHttpServer())
+        .delete(`/api/recurring-goals/${recurring.id}`)
+        .expect(200);
+      await request(app.getHttpServer())
+        .delete(`/api/recurring-goals/${recurring.id}`)
+        .expect(404);
+
+      expect(await prisma.recurringGoal.count()).toBe(0);
+      const goals = await prisma.goal.findMany({ where: { weekId: week.body.id } });
+      expect(goals.map((g) => g.title)).toEqual(['Alongar']);
+    });
+
     it('deve excluir semana em DRAFT com suas metas e recusar semana ativa', async () => {
       await createRecurring('Correr');
 
