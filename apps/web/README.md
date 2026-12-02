@@ -50,5 +50,6 @@ pnpm test
 - `/weeks/[id]`: Gestão de metas da semana (adicionar, editar, progredir, aplicar recorrentes, ativar, encerrar).
 - `/weeks/[id]/report`: Visualização do relatório consolidado e imutável (com suporte a impressão `@media print`).
 - `/recurring-goals`: Metas recorrentes, adicionadas automaticamente a cada nova semana (criação, edição, pausa e exclusão).
+- `/backlog`: Metas guardadas para o futuro, sem semana definida; podem ser adicionadas a uma semana ou voltar a ela a partir de uma meta da semana.
 - `/categories`: Gestão de categorias (criação, edição, reordenação, arquivamento).
 - `/history`: Redireciona para `/weeks`.

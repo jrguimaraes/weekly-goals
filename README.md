@@ -43,7 +43,7 @@ weekly-goals/
 │   │       └── prisma/        # PrismaService com shutdown hooks
 │   └── web/                   # Frontend Next.js (Dockerfile multi-stage)
 │       └── src/
-│           ├── app/           # App Router (/, /weeks, /weeks/[id], /recurring-goals, /categories)
+│           ├── app/           # App Router (/, /weeks, /weeks/[id], /recurring-goals, /backlog, /categories)
 │           ├── components/    # Componentes modulares (dashboard, goals, weeks, reports)
 │           ├── services/      # Camada de comunicação com a API REST
 │           ├── types/         # Definições de tipagem TypeScript compartilhadas
@@ -219,7 +219,17 @@ A documentação interativa completa com esquemas JSON e exemplos pode ser acess
 - `GET /api/goals/:id` — Retorna dados detalhados de uma meta individual pelo seu UUID.
 - `PATCH /api/goals/:id` — Edita atributos permitidos da meta (`title`, `description`, `priority`, `targetValue`, `categoryId`). **O tipo `Goal.type` é estritamente imutável após a criação**. Bloqueado se a semana estiver fechada (`409 Conflict`).
 - `PATCH /api/goals/:id/progress` — Registra progresso numérico com recálculo automático de status (`PENDING`, `IN_PROGRESS`, `COMPLETED`) e `completedAt`. Permitido apenas em semana ativa (`409 Conflict` em semanas em planejamento ou fechadas).
+- `POST /api/goals/:id/move-to-backlog` — Move a meta para o backlog. Em semana ativa a meta permanece na semana, marcada como movida (`postponedAt`), e conta como não realizada nas métricas e no relatório; em semana em planejamento ela apenas sai da semana. `409 Conflict` se a semana estiver fechada ou a meta já tiver sido movida.
 - `DELETE /api/goals/:id` — Remove meta (bloqueado se a semana estiver fechada com `409 Conflict`).
+
+### Backlog (`/api/backlog-goals`)
+
+Metas guardadas para o futuro, sem semana definida.
+
+- `GET /api/backlog-goals` — Lista as metas do backlog.
+- `POST /api/backlog-goals` — Guarda uma nova meta (mesmos campos de uma meta semanal, mais `notes`).
+- `PATCH /api/backlog-goals/:id` / `DELETE /api/backlog-goals/:id` — Edita ou exclui uma meta do backlog.
+- `POST /api/backlog-goals/:id/add-to-week` — Cria a meta na semana informada (`weekId`, em planejamento ou ativa) e a remove do backlog (`409 Conflict` se a semana estiver fechada).
 
 ### Relatórios (`/api/weeks/:id/report`)
 - `GET /api/weeks/:id/report` — Retorna o snapshot imutável do relatório consolidado para semanas fechadas (`400 Bad Request` se a semana ainda não foi encerrada).
