@@ -161,6 +161,12 @@ function GoalRow({ goal, tone }: { goal: GoalSnapshot; tone: SectionTone }) {
             {goal.priority !== 'HIGH' && (
               <span>Prioridade {PRIORITY_LABELS[goal.priority] ?? goal.priority}</span>
             )}
+            {goal.postponedAt && (
+              <>
+                {(goal.priority !== 'HIGH' || Boolean(goal.categoryName)) && <span aria-hidden="true">·</span>}
+                <span>Movida para o backlog em {formatDate(goal.postponedAt)}</span>
+              </>
+            )}
             {goal.completedAt && (
               <>
                 {goal.priority !== 'HIGH' && <span aria-hidden="true">·</span>}
@@ -182,7 +188,11 @@ function GoalRow({ goal, tone }: { goal: GoalSnapshot; tone: SectionTone }) {
         </div>
 
         <div className="print-aside flex shrink-0 flex-col items-start gap-1.5 sm:w-40 sm:items-end">
-          {goal.type === 'BINARY' ? (
+          {goal.postponedAt ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+              Movida para o backlog
+            </span>
+          ) : goal.type === 'BINARY' ? (
             <span
               className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                 goal.status === 'COMPLETED'

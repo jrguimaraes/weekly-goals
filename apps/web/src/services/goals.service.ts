@@ -1,4 +1,5 @@
 import { apiClient } from '../lib/api-client';
+import type { BacklogGoal } from '../types/backlog-goal';
 import type {
   Goal,
   CreateGoalInput,
@@ -33,6 +34,10 @@ export const goalsService = {
 
   async delete(id: string): Promise<Goal> {
     return apiClient.delete<Goal>(`/goals/${id}`);
+  },
+
+  async moveToBacklog(id: string): Promise<BacklogGoal> {
+    return apiClient.post<BacklogGoal>(`/goals/${id}/move-to-backlog`);
   },
 
   async updateProgress(id: string, currentValue: number): Promise<Goal> {

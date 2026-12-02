@@ -6,12 +6,19 @@ const PRIORITY_WEIGHT: Record<GoalPriority, number> = {
   LOW: 1,
 };
 
+/** Indica se a meta foi movida para o backlog durante a semana. */
+export function isGoalPostponed(goal: Pick<Goal, 'postponedAt'>): boolean {
+  return Boolean(goal.postponedAt);
+}
+
 /**
  * Ordena uma lista de metas pela prioridade em ordem decrescente (HIGH > MEDIUM > LOW).
  * Em caso de empate de prioridade, preserva a ordem cronológica por data de criação.
  */
 export function sortGoalsByPriority(goals: Goal[]): Goal[] {
   return [...goals].sort((a, b) => {
+    const postponedDiff = Number(isGoalPostponed(a)) - Number(isGoalPostponed(b));
+    if (postponedDiff !== 0) return postponedDiff;
     const pDiff = (PRIORITY_WEIGHT[b.priority] ?? 0) - (PRIORITY_WEIGHT[a.priority] ?? 0);
     if (pDiff !== 0) return pDiff;
     return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();

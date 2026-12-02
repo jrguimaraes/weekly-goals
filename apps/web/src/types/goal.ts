@@ -19,6 +19,8 @@ export interface Goal {
   currentValue: number;
   status: GoalStatus;
   completedAt: string | null;
+  /** Preenchido quando a meta foi movida para o backlog durante a semana (conta como não realizada). */
+  postponedAt?: string | null;
   createdAt: string;
   updatedAt: string;
   category?: Category;

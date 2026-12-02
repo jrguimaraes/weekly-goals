@@ -18,6 +18,7 @@ interface GoalListProps {
   onEdit: (goal: Goal) => void;
   onDelete: (goal: Goal) => void;
   onEditNotes?: (goal: Goal) => void;
+  onMoveToBacklog?: (goal: Goal) => void;
   onAddNew: () => void;
   onProgressChange?: (goalId: string, newValue: number) => Promise<void>;
 }
@@ -34,6 +35,7 @@ export function GoalList({
   onEdit,
   onDelete,
   onEditNotes,
+  onMoveToBacklog,
   onAddNew,
   onProgressChange,
 }: GoalListProps) {
@@ -164,6 +166,7 @@ export function GoalList({
               onEdit={onEdit}
               onDelete={onDelete}
               onEditNotes={onEditNotes}
+              onMoveToBacklog={isWeekClosed ? undefined : onMoveToBacklog}
               onProgressChange={onProgressChange}
             />
           ))}

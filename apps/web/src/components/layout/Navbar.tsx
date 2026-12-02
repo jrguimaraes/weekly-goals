@@ -11,6 +11,7 @@ const navItems = [
   { href: '/', label: 'Início' },
   { href: '/weeks', label: 'Semanas' },
   { href: '/recurring-goals', label: 'Recorrentes' },
+  { href: '/backlog', label: 'Backlog' },
   { href: '/categories', label: 'Categorias' },
 ];
 

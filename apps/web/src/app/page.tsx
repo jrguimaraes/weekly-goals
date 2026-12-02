@@ -12,6 +12,7 @@ import { GoalCard } from '../components/goals/GoalCard';
 import { GoalQuickList } from '../components/goals/GoalQuickList';
 import { GoalNotesModal } from '../components/goals/GoalNotesModal';
 import { GoalFormModal } from '../components/goals/GoalFormModal';
+import { MoveToBacklogModal } from '../components/goals/MoveToBacklogModal';
 import { CloseWeekModal } from '../components/weeks/CloseWeekModal';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { Alert } from '../components/ui/Alert';
@@ -39,6 +40,7 @@ export default function HomePage() {
   const [isCloseModalOpen, setIsCloseModalOpen] = useState(false);
   const [notesGoal, setNotesGoal] = useState<Goal | null>(null);
   const [isGoalFormOpen, setIsGoalFormOpen] = useState(false);
+  const [movingGoal, setMovingGoal] = useState<Goal | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [goalsView, setGoalsView] = useState<GoalsView>('list');
   const [goalsSort, setGoalsSort] = useState<GoalSortMode>('priority');
@@ -416,6 +418,7 @@ export default function HomePage() {
             isWeekClosed={currentWeek.status === 'CLOSED'}
             onProgressChange={handleProgressChange}
             onEditNotes={(g) => setNotesGoal(g)}
+            onMoveToBacklog={setMovingGoal}
           />
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -426,6 +429,7 @@ export default function HomePage() {
                 isWeekClosed={currentWeek.status === 'CLOSED'}
                 onProgressChange={handleProgressChange}
                 onEditNotes={(g) => setNotesGoal(g)}
+                onMoveToBacklog={setMovingGoal}
               />
             ))}
           </div>
@@ -437,6 +441,18 @@ export default function HomePage() {
         <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Progresso por categoria</h2>
         <CategoryMetricsGrid categories={summary.categories} />
       </section>
+
+      {/* Modal de mover para o backlog */}
+      <MoveToBacklogModal
+        isOpen={movingGoal !== null}
+        onClose={() => setMovingGoal(null)}
+        goal={movingGoal}
+        weekStatus={currentWeek.status}
+        onSuccess={(_backlogGoal, goal) => {
+          setFeedback(`Meta "${goal.title}" movida para o backlog.`);
+          loadDashboard();
+        }}
+      />
 
       {/* Modal de nova meta */}
       <GoalFormModal

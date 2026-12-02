@@ -3,7 +3,7 @@
 import React from 'react';
 import { GoalProgressControl } from './GoalProgressControl';
 import { GoalPriorityBadge } from './GoalPriorityBadge';
-import { groupGoals, type GoalSortMode } from '../../lib/goal-utils';
+import { groupGoals, isGoalPostponed, type GoalSortMode } from '../../lib/goal-utils';
 import type { Goal, GoalPriority } from '../../types/goal';
 
 interface GoalQuickListProps {
@@ -11,6 +11,7 @@ interface GoalQuickListProps {
   isWeekClosed: boolean;
   onProgressChange: (goalId: string, newValue: number) => Promise<void>;
   onEditNotes?: (goal: Goal) => void;
+  onMoveToBacklog?: (goal: Goal) => void;
   /** Agrupamento das metas: por prioridade (padrão) ou pela ordem das categorias. */
   sortBy?: GoalSortMode;
 }
@@ -29,6 +30,7 @@ export function GoalQuickList({
   isWeekClosed,
   onProgressChange,
   onEditNotes,
+  onMoveToBacklog,
   sortBy = 'priority',
 }: GoalQuickListProps) {
   return (
@@ -64,6 +66,7 @@ export function GoalQuickList({
                   isWeekClosed={isWeekClosed}
                   onProgressChange={onProgressChange}
                   onEditNotes={onEditNotes}
+                  onMoveToBacklog={onMoveToBacklog}
                 />
               ))}
             </ul>
@@ -80,13 +83,16 @@ function GoalQuickRow({
   isWeekClosed,
   onProgressChange,
   onEditNotes,
+  onMoveToBacklog,
 }: {
   goal: Goal;
   sortBy: GoalSortMode;
   isWeekClosed: boolean;
   onProgressChange: (goalId: string, newValue: number) => Promise<void>;
   onEditNotes?: (goal: Goal) => void;
+  onMoveToBacklog?: (goal: Goal) => void;
 }) {
+  const isPostponed = isGoalPostponed(goal);
   const percentage = goal.targetValue > 0 ? Math.round((goal.currentValue / goal.targetValue) * 100) : 0;
   const width = Math.min(100, Math.max(0, percentage));
   const isCompleted = goal.status === 'COMPLETED';
@@ -98,7 +104,9 @@ function GoalQuickRow({
         <div className="flex items-center gap-2">
           <span
             className={`truncate text-sm font-semibold ${
-              isCompleted ? 'text-slate-500 dark:text-slate-400' : 'text-slate-900 dark:text-slate-100'
+              isCompleted || isPostponed
+                ? 'text-slate-500 dark:text-slate-400'
+                : 'text-slate-900 dark:text-slate-100'
             }`}
             title={goal.description ?? undefined}
           >
@@ -109,7 +117,7 @@ function GoalQuickRow({
           )}
         </div>
         <div className="mt-1.5 flex items-center gap-2">
-          {goal.type === 'QUANTITY' && (
+          {goal.type === 'QUANTITY' && !isPostponed && (
             <div className="h-1.5 w-full max-w-48 rounded-full bg-slate-100 dark:bg-slate-800">
               <div
                 className={`h-full rounded-full transition-all duration-300 ${
@@ -120,7 +128,13 @@ function GoalQuickRow({
             </div>
           )}
           <span className="shrink-0 text-xs font-medium text-slate-500 dark:text-slate-400">
-            {goal.type === 'QUANTITY' ? `${goal.currentValue} de ${goal.targetValue}` : isCompleted ? 'Realizada' : 'A fazer'}
+            {isPostponed
+              ? 'No backlog · conta como não realizada'
+              : goal.type === 'QUANTITY'
+              ? `${goal.currentValue} de ${goal.targetValue}`
+              : isCompleted
+              ? 'Realizada'
+              : 'A fazer'}
           </span>
           {sortBy === 'priority' && goal.category && (
             <span className="truncate text-xs text-slate-400 dark:text-slate-500">· {goal.category.name}</span>
@@ -129,7 +143,31 @@ function GoalQuickRow({
       </div>
 
       <div className="flex items-center gap-2">
-        <GoalProgressControl goal={goal} isWeekClosed={isWeekClosed} onProgressChange={onProgressChange} />
+        {!isPostponed && (
+          <GoalProgressControl goal={goal} isWeekClosed={isWeekClosed} onProgressChange={onProgressChange} />
+        )}
+        {onMoveToBacklog && !isPostponed && !isWeekClosed && (
+          <button
+            type="button"
+            onClick={() => onMoveToBacklog(goal)}
+            title="Mover para o backlog"
+            aria-label="Mover para o backlog"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.8}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-4 w-4"
+              aria-hidden="true"
+            >
+              <path d="M4 12h11m-4.5-4.5L15 12l-4.5 4.5M20 5v14" />
+            </svg>
+          </button>
+        )}
         {onEditNotes && (
           <button
             type="button"

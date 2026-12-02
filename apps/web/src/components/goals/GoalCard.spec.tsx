@@ -217,4 +217,31 @@ describe('GoalCard', () => {
     expect(html).toContain('aria-label="Adicionar contexto"');
     expect(html).not.toContain('Ver contexto');
   });
+
+  it('deve exibir meta movida para o backlog sem progresso, sem edição e sem nova movimentação', () => {
+    const html = renderToString(
+      <GoalCard
+        goal={{ ...quantityGoal, postponedAt: '2026-09-09T12:00:00Z' }}
+        isWeekClosed={false}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+        onMoveToBacklog={vi.fn()}
+        onProgressChange={vi.fn()}
+      />
+    );
+
+    expect(html).toContain('No backlog');
+    expect(html).toContain('Conta como não realizada');
+    expect(html).not.toContain('aria-label="Editar"');
+    expect(html).not.toContain('aria-label="Mover para o backlog"');
+    expect(html).toContain('aria-label="Excluir"');
+  });
+
+  it('deve oferecer mover para o backlog em meta normal', () => {
+    const html = renderToString(
+      <GoalCard goal={quantityGoal} isWeekClosed={false} onMoveToBacklog={vi.fn()} />
+    );
+
+    expect(html).toContain('aria-label="Mover para o backlog"');
+  });
 });

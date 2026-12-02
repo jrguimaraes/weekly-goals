@@ -11,6 +11,7 @@ import { GoalList } from '../../../components/goals/GoalList';
 import { GoalFormModal } from '../../../components/goals/GoalFormModal';
 import { GoalNotesModal } from '../../../components/goals/GoalNotesModal';
 import { DeleteGoalModal } from '../../../components/goals/DeleteGoalModal';
+import { MoveToBacklogModal } from '../../../components/goals/MoveToBacklogModal';
 import { ImportPreviousGoalsModal } from '../../../components/goals/ImportPreviousGoalsModal';
 import { CloseWeekModal } from '../../../components/weeks/CloseWeekModal';
 import { ActivateWeekModal } from '../../../components/weeks/ActivateWeekModal';
@@ -43,6 +44,7 @@ export default function WeekGoalsPage() {
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
   const [deletingGoal, setDeletingGoal] = useState<Goal | null>(null);
+  const [movingGoal, setMovingGoal] = useState<Goal | null>(null);
   const [notesGoal, setNotesGoal] = useState<Goal | null>(null);
   const [isCloseModalOpen, setIsCloseModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -140,6 +142,14 @@ export default function WeekGoalsPage() {
 
   function handleOpenDelete(goal: Goal) {
     setDeletingGoal(goal);
+  }
+
+  function handleMoveToBacklogSuccess(_backlogGoal: unknown, goal: Goal) {
+    setFeedback({
+      message: `Meta "${goal.title}" movida para o backlog.`,
+      variant: 'info',
+    });
+    loadData(selectedCategoryId, selectedStatus);
   }
 
   function handleOpenNotes(goal: Goal) {
@@ -459,6 +469,7 @@ export default function WeekGoalsPage() {
         onEdit={handleOpenEdit}
         onDelete={handleOpenDelete}
         onEditNotes={handleOpenNotes}
+        onMoveToBacklog={setMovingGoal}
         onAddNew={handleOpenCreate}
         onProgressChange={handleProgressChange}
       />
@@ -483,6 +494,15 @@ export default function WeekGoalsPage() {
         onClose={() => setNotesGoal(null)}
         goal={notesGoal}
         onSuccess={handleNotesSuccess}
+      />
+
+      {/* Modal de mover para o backlog */}
+      <MoveToBacklogModal
+        isOpen={Boolean(movingGoal)}
+        onClose={() => setMovingGoal(null)}
+        goal={movingGoal}
+        weekStatus={week.status}
+        onSuccess={handleMoveToBacklogSuccess}
       />
 
       {/* Modal de Exclusão */}

@@ -215,4 +215,33 @@ describe('Report Components', () => {
       expect(html).toContain('Curso de Docker');
     });
   });
+
+  describe('ReportGoalsList com meta movida para o backlog', () => {
+    it('deve listar a meta entre as não realizadas indicando que foi movida para o backlog', () => {
+      const goals = [
+        {
+          id: 'g-moved',
+          title: 'Estudar Rust',
+          description: null,
+          notes: null,
+          type: 'QUANTITY' as const,
+          priority: 'HIGH' as const,
+          targetValue: 4,
+          currentValue: 0,
+          status: 'PENDING' as const,
+          completedAt: null,
+          postponedAt: '2026-09-10T15:00:00.000Z',
+          categoryId: 'cat-2',
+          categoryName: 'Estudos',
+        },
+      ];
+      const html = renderToString(<ReportGoalsList goals={goals} />).replace(/<!-- -->/g, '');
+
+      expect(html).toContain('Metas Não Realizadas (1)');
+      expect(html).toContain('Estudar Rust');
+      expect(html).toContain('Movida para o backlog');
+      expect(html).toContain('Movida para o backlog em 10/09/2026');
+      expect(html).not.toContain('Não realizada · 0%');
+    });
+  });
 });

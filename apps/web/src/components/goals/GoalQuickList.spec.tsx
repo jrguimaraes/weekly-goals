@@ -79,4 +79,28 @@ describe('GoalQuickList', () => {
 
     expect(html).not.toContain('Adicionar contexto');
   });
+
+  it('deve exibir meta movida para o backlog no fim do grupo, sem controle de progresso', () => {
+    const moved: Goal = {
+      ...baseGoal,
+      id: 'g-moved',
+      title: 'Meta adiada',
+      categoryId: 'c-2',
+      category: saude,
+      priority: 'HIGH',
+      postponedAt: '2026-09-09T12:00:00Z',
+    };
+    const html = render(
+      <GoalQuickList
+        goals={[moved, ...goals]}
+        isWeekClosed={false}
+        onProgressChange={vi.fn()}
+        onMoveToBacklog={vi.fn()}
+      />
+    );
+
+    expect(html).toContain('No backlog · conta como não realizada');
+    expect(html.indexOf('Correr')).toBeLessThan(html.indexOf('Meta adiada'));
+    expect(html.match(/aria-label="Mover para o backlog"/g)).toHaveLength(3);
+  });
 });

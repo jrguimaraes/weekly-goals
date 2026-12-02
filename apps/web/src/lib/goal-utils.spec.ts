@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { groupGoals, sortGoalsByCategory, sortGoalsByPriority } from './goal-utils';
+import { groupGoals, isGoalPostponed, sortGoalsByCategory, sortGoalsByPriority } from './goal-utils';
 import type { Goal } from '../types/goal';
 
 describe('goal-utils', () => {
@@ -164,6 +164,33 @@ describe('goal-utils', () => {
       const groups = groupGoals(goals, 'category');
       expect(groups.map((g) => g.name)).toEqual(['Estudos', 'Saúde']);
       expect(groups[1].goals.map((g) => g.id)).toEqual(['saude-alta', 'saude-baixa']);
+    });
+  });
+
+  describe('metas movidas para o backlog', () => {
+    const make = (id: string, priority: Goal['priority'], postponedAt: string | null): Goal => ({
+      id,
+      weekId: 'w-1',
+      categoryId: 'c-1',
+      title: id,
+      description: null,
+      type: 'BINARY',
+      priority,
+      targetValue: 1,
+      currentValue: 0,
+      status: 'PENDING',
+      completedAt: null,
+      postponedAt,
+      createdAt: '2026-09-08T01:00:00Z',
+      updatedAt: '2026-09-08T01:00:00Z',
+    });
+
+    it('deve indicar se a meta foi movida e coloca-la no fim, mesmo com prioridade alta', () => {
+      const goals = [make('movida-alta', 'HIGH', '2026-09-09T00:00:00Z'), make('normal-baixa', 'LOW', null)];
+
+      expect(isGoalPostponed(goals[0])).toBe(true);
+      expect(isGoalPostponed(goals[1])).toBe(false);
+      expect(sortGoalsByPriority(goals).map((g) => g.id)).toEqual(['normal-baixa', 'movida-alta']);
     });
   });
 });
