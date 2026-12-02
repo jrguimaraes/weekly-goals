@@ -4,12 +4,14 @@ import React, { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { weeksService } from '../services/weeks.service';
 import { goalsService } from '../services/goals.service';
+import { categoriesService } from '../services/categories.service';
 import { WeekStatusBadge } from '../components/weeks/WeekStatusBadge';
 import { WeekHud } from '../components/dashboard/WeekHud';
 import { CategoryMetricsGrid } from '../components/dashboard/CategoryMetricsGrid';
 import { GoalCard } from '../components/goals/GoalCard';
 import { GoalQuickList } from '../components/goals/GoalQuickList';
 import { GoalNotesModal } from '../components/goals/GoalNotesModal';
+import { GoalFormModal } from '../components/goals/GoalFormModal';
 import { CloseWeekModal } from '../components/weeks/CloseWeekModal';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { Alert } from '../components/ui/Alert';
@@ -18,6 +20,7 @@ import { formatDateRange, isPeriodOver } from '../lib/date-utils';
 import { getWeekTimeline } from '../lib/week-progress';
 import { sortGoals, type GoalSortMode } from '../lib/goal-utils';
 import type { Week, WeekSummary } from '../types/week';
+import type { Category } from '../types/category';
 import type { Goal } from '../types/goal';
 
 type GoalsView = 'list' | 'cards';
@@ -35,6 +38,8 @@ export default function HomePage() {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [isCloseModalOpen, setIsCloseModalOpen] = useState(false);
   const [notesGoal, setNotesGoal] = useState<Goal | null>(null);
+  const [isGoalFormOpen, setIsGoalFormOpen] = useState(false);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [goalsView, setGoalsView] = useState<GoalsView>('list');
   const [goalsSort, setGoalsSort] = useState<GoalSortMode>('priority');
 
@@ -53,6 +58,16 @@ export default function HomePage() {
       // Ignora indisponibilidade do localStorage (ex.: navegação privada)
     }
   }, []);
+
+  async function openGoalForm() {
+    setError(null);
+    try {
+      setCategories(await categoriesService.list(true));
+      setIsGoalFormOpen(true);
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Não foi possível carregar as categorias.'));
+    }
+  }
 
   function changeGoalsView(view: GoalsView) {
     setGoalsView(view);
@@ -315,6 +330,13 @@ export default function HomePage() {
           >
             Gerenciar metas
           </Link>
+          <button
+            type="button"
+            onClick={openGoalForm}
+            className="inline-flex items-center rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-indigo-700 transition-colors"
+          >
+            + Nova meta
+          </button>
           {canSuggestClosing && (
             <button
               type="button"
@@ -415,6 +437,19 @@ export default function HomePage() {
         <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Progresso por categoria</h2>
         <CategoryMetricsGrid categories={summary.categories} />
       </section>
+
+      {/* Modal de nova meta */}
+      <GoalFormModal
+        isOpen={isGoalFormOpen}
+        onClose={() => setIsGoalFormOpen(false)}
+        weekId={currentWeek.id}
+        categories={categories}
+        isWeekDraft={false}
+        onSuccess={(saved) => {
+          setFeedback(`Meta "${saved.title}" cadastrada com sucesso!`);
+          loadDashboard();
+        }}
+      />
 
       {/* Modal de Anotações / Contexto */}
       <GoalNotesModal
