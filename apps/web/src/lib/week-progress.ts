@@ -3,7 +3,10 @@ import { parseIsoDateOnly } from './date-utils';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEKDAY_NAMES = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 
-export type PaceStatus = 'ahead' | 'on-track' | 'behind';
+export type PaceStatus = 'starting' | 'ahead' | 'on-track' | 'behind';
+
+/** Dias iniciais da semana em que ficar abaixo do esperado ainda não é tratado como atraso. */
+const GRACE_DAYS = 2;
 
 export interface WeekTimeline {
   /** Quantidade de dias do período (normalmente 7). */
@@ -66,10 +69,17 @@ export function getWeekTimeline(
 
 /**
  * Compara o progresso real com o esperado para o dia (tolerância de 10 pontos percentuais).
+ * Nos primeiros dias da semana (`elapsedDays` <= 2) quem ainda não alcançou o esperado fica como
+ * "começando", sem alerta de atraso.
  */
-export function getPaceStatus(progressRate: number, expectedRate: number): PaceStatus {
+export function getPaceStatus(
+  progressRate: number,
+  expectedRate: number,
+  elapsedDays: number = Number.POSITIVE_INFINITY,
+): PaceStatus {
   const diff = progressRate - expectedRate;
   if (diff >= 10) return 'ahead';
+  if (elapsedDays <= GRACE_DAYS && diff < 0) return 'starting';
   if (diff <= -10) return 'behind';
   return 'on-track';
 }

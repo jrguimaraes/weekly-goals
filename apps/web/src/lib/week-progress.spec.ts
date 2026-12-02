@@ -49,4 +49,11 @@ describe('getPaceStatus', () => {
     expect(getPaceStatus(80, 86)).toBe('on-track');
     expect(getPaceStatus(96, 86)).toBe('ahead');
   });
+
+  it('não deve acusar atraso nos dois primeiros dias da semana', () => {
+    expect(getPaceStatus(0, 29, 2)).toBe('starting');
+    expect(getPaceStatus(0, 14, 1)).toBe('starting');
+    expect(getPaceStatus(40, 29, 2)).toBe('ahead');
+    expect(getPaceStatus(0, 43, 3)).toBe('behind');
+  });
 });

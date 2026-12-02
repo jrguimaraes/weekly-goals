@@ -12,6 +12,12 @@ interface WeekHudProps {
 }
 
 const PACE_STYLES: Record<PaceStatus, { label: string; className: string; icon: string }> = {
+  starting: {
+    label: 'Semana começando',
+    className:
+      'bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-800/60 dark:text-slate-300 dark:border-slate-700',
+    icon: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
+  },
   ahead: {
     label: 'Adiantado',
     className:
@@ -48,7 +54,7 @@ export function WeekHud({
   pendingGoals,
   timeline,
 }: WeekHudProps) {
-  const pace = PACE_STYLES[getPaceStatus(progressRate, timeline.expectedRate)];
+  const pace = PACE_STYLES[getPaceStatus(progressRate, timeline.expectedRate, timeline.elapsedDays)];
   const fillWidth = Math.min(100, Math.max(0, progressRate));
   const showPace = !timeline.notStarted && totalGoals > 0;
 
