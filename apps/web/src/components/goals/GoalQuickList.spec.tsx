@@ -66,6 +66,12 @@ describe('GoalQuickList', () => {
     expect(html).toContain('aria-label="Adicionar contexto"');
   });
 
+  it('deve exibir barra de progresso apenas em metas quantitativas', () => {
+    const html = render(<GoalQuickList goals={goals} isWeekClosed={false} onProgressChange={vi.fn()} />);
+
+    expect(html.match(/max-w-48/g)).toHaveLength(1);
+  });
+
   it('não deve exibir botão de contexto quando onEditNotes não for informado', () => {
     const html = renderToString(
       <GoalQuickList goals={goals} isWeekClosed={false} onProgressChange={vi.fn()} />

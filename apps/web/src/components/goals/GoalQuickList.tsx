@@ -109,14 +109,16 @@ function GoalQuickRow({
           )}
         </div>
         <div className="mt-1.5 flex items-center gap-2">
-          <div className="h-1.5 w-full max-w-48 rounded-full bg-slate-100 dark:bg-slate-800">
-            <div
-              className={`h-full rounded-full transition-all duration-300 ${
-                isCompleted ? 'bg-emerald-500' : 'bg-indigo-500'
-              }`}
-              style={{ width: `${width}%` }}
-            />
-          </div>
+          {goal.type === 'QUANTITY' && (
+            <div className="h-1.5 w-full max-w-48 rounded-full bg-slate-100 dark:bg-slate-800">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${
+                  isCompleted ? 'bg-emerald-500' : 'bg-indigo-500'
+                }`}
+                style={{ width: `${width}%` }}
+              />
+            </div>
+          )}
           <span className="shrink-0 text-xs font-medium text-slate-500 dark:text-slate-400">
             {goal.type === 'QUANTITY' ? `${goal.currentValue} de ${goal.targetValue}` : isCompleted ? 'Realizada' : 'A fazer'}
           </span>
