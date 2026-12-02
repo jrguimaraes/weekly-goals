@@ -8,15 +8,16 @@ generator client {
 }
 
 model Category {
-  id          String   @id @default(uuid())
-  name        String   @unique
-  description String?
-  position    Int      @default(0)
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  goals       Goal[]
+  id             String          @id @default(uuid())
+  name           String          @unique
+  description    String?
+  position       Int             @default(0)
+  isActive       Boolean         @default(true)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  goals          Goal[]
   recurringGoals RecurringGoal[]
+  backlogGoals   BacklogGoal[]
 
   @@map("categories")
 }
@@ -71,6 +72,7 @@ model Goal {
   status       GoalStatus   @default(PENDING)
   notes        String?
   completedAt  DateTime?
+  postponedAt  DateTime?
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
 
@@ -106,9 +108,26 @@ model RecurringGoal {
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 
-  category    Category     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
 
   @@index([categoryId])
   @@map("recurring_goals")
 }
 
+model BacklogGoal {
+  id          String       @id @default(uuid())
+  categoryId  String
+  title       String
+  description String?
+  notes       String?
+  type        GoalType
+  priority    GoalPriority @default(MEDIUM)
+  targetValue Float
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@index([categoryId])
+  @@map("backlog_goals")
+}

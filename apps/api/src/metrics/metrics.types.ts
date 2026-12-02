@@ -8,6 +8,8 @@ export interface GoalForMetrics {
   status: GoalStatus;
   priority?: GoalPriority;
   categoryId?: string;
+  /** Preenchido quando a meta foi movida para o backlog: conta como não realizada. */
+  postponedAt?: Date | null;
 }
 
 export interface MetricsResult {

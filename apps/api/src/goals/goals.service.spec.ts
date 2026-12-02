@@ -1823,5 +1823,111 @@ describe('GoalsService', () => {
       ).rejects.toThrow(BadRequestException);
     });
   });
-});
 
+  describe('moveToBacklog', () => {
+    const goal = {
+      id: 'goal-1',
+      weekId: 'week-1',
+      categoryId: 'cat-1',
+      title: 'Estudar Docker',
+      description: 'Trilha',
+      notes: 'Ver vídeo',
+      type: GoalType.QUANTITY,
+      priority: GoalPriority.HIGH,
+      targetValue: 4,
+      currentValue: 2,
+      status: GoalStatus.IN_PROGRESS,
+      completedAt: null,
+      postponedAt: null,
+    };
+
+    function mockTransaction() {
+      const tx = {
+        backlogGoal: { create: vi.fn().mockResolvedValue({ id: 'bl-1' }) },
+        goal: { update: vi.fn(), delete: vi.fn() },
+      };
+      vi.mocked(prismaService.$transaction).mockImplementation(
+        (async (cb: (t: unknown) => unknown) => cb(tx)) as never,
+      );
+      return tx;
+    }
+
+    it('em semana ativa deve criar o item no backlog e manter a meta marcada como movida e pendente', async () => {
+      vi.mocked(prismaService.goal.findUnique).mockResolvedValue({
+        ...goal,
+        week: { status: WeekStatus.ACTIVE },
+      } as any);
+      const tx = mockTransaction();
+
+      const result = await service.moveToBacklog('goal-1');
+
+      expect(tx.backlogGoal.create).toHaveBeenCalledWith({
+        data: {
+          categoryId: 'cat-1',
+          title: 'Estudar Docker',
+          description: 'Trilha',
+          notes: 'Ver vídeo',
+          type: GoalType.QUANTITY,
+          priority: GoalPriority.HIGH,
+          targetValue: 4,
+        },
+        include: { category: true },
+      });
+      expect(tx.goal.update).toHaveBeenCalledWith({
+        where: { id: 'goal-1' },
+        data: {
+          postponedAt: expect.any(Date),
+          status: GoalStatus.PENDING,
+          completedAt: null,
+        },
+      });
+      expect(tx.goal.delete).not.toHaveBeenCalled();
+      expect(result).toEqual({ id: 'bl-1' });
+    });
+
+    it('em semana em planejamento deve remover a meta da semana', async () => {
+      vi.mocked(prismaService.goal.findUnique).mockResolvedValue({
+        ...goal,
+        week: { status: WeekStatus.DRAFT },
+      } as any);
+      const tx = mockTransaction();
+
+      await service.moveToBacklog('goal-1');
+
+      expect(tx.goal.delete).toHaveBeenCalledWith({ where: { id: 'goal-1' } });
+      expect(tx.goal.update).not.toHaveBeenCalled();
+    });
+
+    it('deve recusar meta inexistente, de semana fechada ou já movida', async () => {
+      vi.mocked(prismaService.goal.findUnique).mockResolvedValue(null);
+      await expect(service.moveToBacklog('x')).rejects.toThrow(NotFoundException);
+
+      vi.mocked(prismaService.goal.findUnique).mockResolvedValue({
+        ...goal,
+        week: { status: WeekStatus.CLOSED },
+      } as any);
+      await expect(service.moveToBacklog('goal-1')).rejects.toThrow(ConflictException);
+
+      vi.mocked(prismaService.goal.findUnique).mockResolvedValue({
+        ...goal,
+        postponedAt: new Date(),
+        week: { status: WeekStatus.ACTIVE },
+      } as any);
+      await expect(service.moveToBacklog('goal-1')).rejects.toThrow(ConflictException);
+      expect(prismaService.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('deve bloquear registro de progresso em meta movida para o backlog', async () => {
+      vi.mocked(prismaService.goal.findUnique).mockResolvedValue({
+        ...goal,
+        postponedAt: new Date(),
+        week: { status: WeekStatus.ACTIVE },
+      } as any);
+
+      await expect(service.updateProgress('goal-1', { currentValue: 3 })).rejects.toThrow(
+        ConflictException,
+      );
+      expect(prismaService.goal.update).not.toHaveBeenCalled();
+    });
+  });
+});

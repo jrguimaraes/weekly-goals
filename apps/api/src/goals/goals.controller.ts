@@ -3,11 +3,13 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   Param,
   Patch,
+  Post,
 } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { Goal } from '@prisma/client';
+import { BacklogGoal, Goal } from '@prisma/client';
 import { UpdateGoalProgressDto } from './dto/update-goal-progress.dto.js';
 import { UpdateGoalDto } from './dto/update-goal.dto.js';
 import { GoalsService } from './goals.service.js';
@@ -49,6 +51,19 @@ export class GoalsController {
     @Body() dto: UpdateGoalProgressDto,
   ): Promise<Goal> {
     return this.goalsService.updateProgress(id, dto);
+  }
+
+  @Post(':id/move-to-backlog')
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      'Move a meta para o backlog (em semana ativa ela permanece marcada como movida e conta como não realizada)',
+  })
+  @ApiResponse({ status: 200, description: 'Meta guardada no backlog' })
+  @ApiResponse({ status: 404, description: 'Meta não encontrada' })
+  @ApiResponse({ status: 409, description: 'Semana fechada ou meta já movida' })
+  async moveToBacklog(@Param('id') id: string): Promise<BacklogGoal> {
+    return this.goalsService.moveToBacklog(id);
   }
 
   @Delete(':id')

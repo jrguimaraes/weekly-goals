@@ -18,6 +18,8 @@ export interface GoalSnapshot {
   currentValue: number;
   status: GoalStatus;
   completedAt: string | null;
+  /** Data em que a meta foi movida para o backlog durante a semana, se aplicável. */
+  postponedAt: string | null;
   categoryId: string;
   categoryName?: string;
 }

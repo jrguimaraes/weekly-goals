@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  BacklogGoal,
   Goal,
   GoalPriority,
   GoalStatus,
@@ -435,6 +436,61 @@ export class GoalsService {
     return this.delete(id);
   }
 
+  /**
+   * Move uma meta para o backlog. Em semana ativa a meta permanece na semana, marcada como
+   * movida (conta como não realizada); em semana em planejamento ela simplesmente sai da semana.
+   */
+  async moveToBacklog(id: string): Promise<BacklogGoal> {
+    const goal = await this.prisma.goal.findUnique({
+      where: { id },
+      include: { week: true },
+    });
+
+    if (!goal) {
+      throw new NotFoundException(`Meta com id "${id}" não encontrada.`);
+    }
+
+    if (goal.week.status === WeekStatus.CLOSED) {
+      throw new ConflictException(
+        'Não é possível mover para o backlog metas de uma semana fechada.',
+      );
+    }
+
+    if (goal.postponedAt) {
+      throw new ConflictException('A meta já foi movida para o backlog.');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const backlogGoal = await tx.backlogGoal.create({
+        data: {
+          categoryId: goal.categoryId,
+          title: goal.title,
+          description: goal.description,
+          notes: goal.notes,
+          type: goal.type,
+          priority: goal.priority,
+          targetValue: goal.targetValue,
+        },
+        include: { category: true },
+      });
+
+      if (goal.week.status === WeekStatus.DRAFT) {
+        await tx.goal.delete({ where: { id } });
+      } else {
+        await tx.goal.update({
+          where: { id },
+          data: {
+            postponedAt: new Date(),
+            status: GoalStatus.PENDING,
+            completedAt: null,
+          },
+        });
+      }
+
+      return backlogGoal;
+    });
+  }
+
   async updateProgress(
     id: string,
     dto: UpdateGoalProgressDto,
@@ -459,6 +515,12 @@ export class GoalsService {
     if (goal.week.status === WeekStatus.DRAFT) {
       throw new ConflictException(
         'O progresso só pode ser registrado depois que a semana for ativada.',
+      );
+    }
+
+    if (goal.postponedAt) {
+      throw new ConflictException(
+        'Meta movida para o backlog não aceita registro de progresso.',
       );
     }
 
@@ -535,7 +597,7 @@ export class GoalsService {
     }
 
     const previousGoals = await this.prisma.goal.findMany({
-      where: { weekId: previousWeek.id },
+      where: { weekId: previousWeek.id, postponedAt: null },
       include: { category: true },
       orderBy: { createdAt: 'asc' },
     });

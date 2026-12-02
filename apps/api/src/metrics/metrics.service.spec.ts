@@ -462,4 +462,35 @@ describe('MetricsService', () => {
       expect(summary.categories[1].totalGoals).toBe(0);
     });
   });
+
+  describe('metas movidas para o backlog', () => {
+    const postponed: GoalForMetrics = {
+      type: GoalType.QUANTITY,
+      targetValue: 4,
+      currentValue: 4,
+      status: GoalStatus.COMPLETED,
+      postponedAt: new Date('2026-12-02T12:00:00Z'),
+    };
+
+    it('deve contar como não realizada e sem progresso, mesmo com valor registrado', () => {
+      expect(service.calculateGoalProgress(postponed)).toBe(0);
+      expect(service.isGoalCompleted(postponed)).toBe(false);
+    });
+
+    it('deve permanecer no total de metas da semana', () => {
+      const done: GoalForMetrics = {
+        type: GoalType.BINARY,
+        targetValue: 1,
+        currentValue: 1,
+        status: GoalStatus.COMPLETED,
+      };
+
+      expect(service.calculateMetrics([done, postponed])).toEqual({
+        totalGoals: 2,
+        completedGoals: 1,
+        completionRate: 50,
+        progressRate: 50,
+      });
+    });
+  });
 });

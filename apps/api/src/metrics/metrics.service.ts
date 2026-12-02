@@ -23,6 +23,9 @@ export class MetricsService {
    * Para visualização e médias, o progresso é limitado a 100% (teto).
    */
   calculateGoalProgress(goal: GoalForMetrics): number {
+    if (goal.postponedAt) {
+      return 0;
+    }
     if (goal.type === GoalType.BINARY) {
       return goal.currentValue >= 1 || goal.status === GoalStatus.COMPLETED
         ? 100
@@ -45,6 +48,9 @@ export class MetricsService {
    * Determina se uma meta individual é considerada concluída.
    */
   isGoalCompleted(goal: GoalForMetrics): boolean {
+    if (goal.postponedAt) {
+      return false;
+    }
     if (goal.status === GoalStatus.COMPLETED) {
       return true;
     }

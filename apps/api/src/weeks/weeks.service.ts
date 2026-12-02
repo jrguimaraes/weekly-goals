@@ -165,7 +165,7 @@ export class WeeksService {
       orderBy: { startDate: 'desc' },
       include: {
         goals: {
-          select: { type: true, targetValue: true, currentValue: true, status: true },
+          select: { type: true, targetValue: true, currentValue: true, status: true, postponedAt: true },
         },
         report: { select: { snapshot: true } },
       },
@@ -283,6 +283,7 @@ export class WeeksService {
         currentValue: goal.currentValue,
         status: goal.status,
         completedAt: goal.completedAt ? goal.completedAt.toISOString() : null,
+        postponedAt: goal.postponedAt ? goal.postponedAt.toISOString() : null,
         categoryId: goal.categoryId,
         categoryName: goal.category?.name,
       }));
