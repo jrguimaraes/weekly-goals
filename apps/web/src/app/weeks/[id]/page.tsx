@@ -19,7 +19,7 @@ import { DeleteWeekModal } from '../../../components/weeks/DeleteWeekModal';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { Alert } from '../../../components/ui/Alert';
 import { getApiErrorMessage } from '../../../lib/api-client';
-import { formatDateRange, isPeriodOver } from '../../../lib/date-utils';
+import { formatDateRange, getAutoCloseNotice, isPeriodOver } from '../../../lib/date-utils';
 import type { Week } from '../../../types/week';
 import type { Goal, GoalStatus } from '../../../types/goal';
 import type { Category } from '../../../types/category';
@@ -284,6 +284,7 @@ export default function WeekGoalsPage() {
   const isClosed = week.status === 'CLOSED';
   const isDraft = week.status === 'DRAFT';
   const isDraftPastPeriod = isDraft && isPeriodOver(week.endDate);
+  const isActivePastPeriod = week.status === 'ACTIVE' && isPeriodOver(week.endDate);
   const secondaryButtonClass =
     'inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition-colors';
   const totalGoals = goals.length;
@@ -425,6 +426,8 @@ export default function WeekGoalsPage() {
           }
         />
       )}
+
+      {isActivePastPeriod && <Alert variant="warning" message={getAutoCloseNotice(week.endDate)} />}
 
       {/* Notificações de feedback */}
       {feedback && (

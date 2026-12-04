@@ -128,3 +128,14 @@ export function isPeriodOver(endStr: string, today: Date = new Date()): boolean 
   if (!endStr) return false;
   return endStr.slice(0, 10) < toLocalIsoDate(today);
 }
+
+/**
+ * Aviso exibido quando o período da semana ativa já terminou: a API a fecha
+ * automaticamente ao fim do dia seguinte ao último dia da semana.
+ */
+export function getAutoCloseNotice(endStr: string): string {
+  const [year, month, day] = endStr.slice(0, 10).split('-').map(Number);
+  const closeDay = new Date(Date.UTC(year, month - 1, day + 1));
+  const label = formatDate(closeDay.toISOString().slice(0, 10));
+  return `O período desta semana terminou. Registre o que faltou: ela será fechada automaticamente ao fim do dia ${label}.`;
+}

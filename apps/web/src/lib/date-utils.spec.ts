@@ -9,6 +9,7 @@ import {
   parseIsoDateOnly,
   isPeriodOver,
   toLocalIsoDate,
+  getAutoCloseNotice,
 } from './date-utils';
 
 describe('date-utils', () => {
@@ -107,5 +108,15 @@ describe('date-utils', () => {
     it('deve formatar data local em AAAA-MM-DD', () => {
       expect(toLocalIsoDate(today)).toBe('2026-11-28');
     });
+  });
+});
+
+describe('getAutoCloseNotice', () => {
+  it('deve informar que a semana fecha ao fim do dia seguinte ao último dia', () => {
+    expect(getAutoCloseNotice('2026-12-06T00:00:00.000Z')).toContain('ao fim do dia 07/12/2026');
+  });
+
+  it('deve atravessar a virada de mês e ano', () => {
+    expect(getAutoCloseNotice('2026-12-31')).toContain('01/01/2027');
   });
 });

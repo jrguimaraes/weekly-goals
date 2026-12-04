@@ -17,7 +17,7 @@ import { CloseWeekModal } from '../components/weeks/CloseWeekModal';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { Alert } from '../components/ui/Alert';
 import { getApiErrorMessage } from '../lib/api-client';
-import { formatDateRange, isPeriodOver } from '../lib/date-utils';
+import { formatDateRange, getAutoCloseNotice, isPeriodOver } from '../lib/date-utils';
 import { getWeekTimeline } from '../lib/week-progress';
 import { sortGoals, type GoalSortMode } from '../lib/goal-utils';
 import type { Week, WeekSummary } from '../types/week';
@@ -351,6 +351,7 @@ export default function HomePage() {
         </div>
       </div>
 
+      {timeline.isOver && <Alert variant="warning" message={getAutoCloseNotice(currentWeek.endDate)} />}
       {feedback && (
         <Alert variant="success" message={feedback} onDismiss={() => setFeedback(null)} />
       )}
