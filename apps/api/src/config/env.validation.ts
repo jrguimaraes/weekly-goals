@@ -19,6 +19,16 @@ export class EnvironmentVariables {
 
   @IsString()
   DATABASE_URL!: string;
+
+  /** Fuso usado para o fechamento automático das semanas. */
+  @IsString()
+  @IsOptional()
+  APP_TIMEZONE: string = 'America/Sao_Paulo';
+
+  /** "false" desliga o fechamento automático das semanas. */
+  @IsString()
+  @IsOptional()
+  AUTO_CLOSE_WEEKS: string = 'true';
 }
 
 export function validateEnv(config: Record<string, unknown>): EnvironmentVariables {

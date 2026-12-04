@@ -210,6 +210,7 @@ A documentação interativa completa com esquemas JSON e exemplos pode ser acess
 - `GET /api/weeks/:id/summary` — Retorna cálculo consolidado em tempo real (`Completion Rate`, `Progress Rate` e métricas gerais e por categoria).
 - `POST /api/weeks/:id/activate` — Ativa semana em planejamento (`DRAFT → ACTIVE`). Rejeita se já houver outra semana ativa (`409 Conflict`).
 - `POST /api/weeks/:id/close` — Encerra semana ativa atomicamente (`ACTIVE → CLOSED`), congela status das metas e persiste o snapshot imutável do relatório.
+  - **Fechamento automático**: a API verifica ao iniciar e a cada hora, e fecha a semana ativa ao fim do dia seguinte ao último dia (ex.: semana de segunda a domingo fecha ao fim da segunda-feira seguinte), no fuso `APP_TIMEZONE` (padrão `America/Sao_Paulo`). A próxima semana não é ativada automaticamente. Defina `AUTO_CLOSE_WEEKS=false` para desligar.
 - `POST /api/weeks/:id/recurring-goals/apply` — Adiciona à semana aberta (`DRAFT` ou `ACTIVE`) as metas recorrentes ativas que ainda não existem nela (`409 Conflict` se fechada).
 - `DELETE /api/weeks/:id` — Exclui semana em planejamento (`DRAFT`) e suas metas (`409 Conflict` se ativa ou fechada).
 

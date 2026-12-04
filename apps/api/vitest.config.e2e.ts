@@ -11,6 +11,7 @@ export default defineConfig({
     hookTimeout: 30000,
     fileParallelism: false,
     env: {
+      AUTO_CLOSE_WEEKS: 'false',
       DATABASE_URL:
         'postgresql://postgres:postgres@localhost:5432/weekly_goals?schema=test',
     },
